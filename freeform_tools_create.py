@@ -1,4 +1,5 @@
 """Direct spatial polyline creation; no document changes until acceptance."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
@@ -17,29 +18,29 @@ class CreatePanel:
             self.points=[tup(p) for p in extension.world]
             if extension.reverse: self.points.reverse()
             self.minimum=len(self.points)
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Dibujar trayectoria 3D')
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Dibujar trayectoria 3D'))
         layout=QtWidgets.QVBoxLayout(self.form)
-        layout.addWidget(QtWidgets.QLabel('<b>FreeForm Tools 3D · BETA 0.26.23</b>'))
-        hint=QtWidgets.QLabel('Añade puntos con clics o XYZ. Automático sigue las vistas principales y conserva el último plano en vistas oblicuas. Aceptar confirma la trayectoria.'); hint.setWordWrap(True); layout.addWidget(hint)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+hint.text()).strip());hint.hide()
-        self.clicks=QtWidgets.QCheckBox('Dibujar con clic izquierdo en la vista 3D'); self.clicks.setChecked(True); layout.addWidget(self.clicks)
-        grid=QtWidgets.QFormLayout(); self.plane=QtWidgets.QComboBox(); self.plane.addItems(['Automático según vista','XY (Z fijo)','XZ (Y fijo)','YZ (X fijo)']); grid.addRow('Plano de dibujo',self.plane)
-        self.effective=QtWidgets.QLabel(); grid.addRow('Plano activo',self.effective)
-        self.follow=QtWidgets.QCheckBox('Plano por el último punto (origen si vacío)'); self.follow.setChecked(True); grid.addRow(self.follow)
-        self.offset=self.spin(); grid.addRow('Cota del plano (mm)',self.offset)
-        self.snap=QtWidgets.QCheckBox('Ajustar clics a múltiplos globales de'); self.step=self.spin(1.,.001,10000.,3); row=QtWidgets.QHBoxLayout(); row.addWidget(self.snap); row.addWidget(self.step); grid.addRow(row); layout.addLayout(grid)
-        self.cursor=QtWidgets.QLabel('Cursor: —'); self.cursor.setWordWrap(True); layout.addWidget(self.cursor)
-        self.mode=QtWidgets.QComboBox(); self.mode.addItems(['XYZ globales absolutas','ΔXYZ desde el último punto']); layout.addWidget(self.mode)
+        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+        hint=QtWidgets.QLabel(_fftr('Añade puntos con clics o XYZ. Automático sigue las vistas principales y conserva el último plano en vistas oblicuas. Aceptar confirma la trayectoria.')); hint.setWordWrap(True); layout.addWidget(hint)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+hint.text()).strip()));hint.hide()
+        self.clicks=QtWidgets.QCheckBox(_fftr('Dibujar con clic izquierdo en la vista 3D')); self.clicks.setChecked(True); layout.addWidget(self.clicks)
+        grid=QtWidgets.QFormLayout(); self.plane=QtWidgets.QComboBox(); self.plane.addItems(_fflist(['Automático según vista','XY (Z fijo)','XZ (Y fijo)','YZ (X fijo)'])); grid.addRow(_fftr('Plano de dibujo'),self.plane)
+        self.effective=QtWidgets.QLabel(); grid.addRow(_fftr('Plano activo'),self.effective)
+        self.follow=QtWidgets.QCheckBox(_fftr('Plano por el último punto (origen si vacío)')); self.follow.setChecked(True); grid.addRow(_fftr(self.follow))
+        self.offset=self.spin(); grid.addRow(_fftr('Cota del plano (mm)'),self.offset)
+        self.snap=QtWidgets.QCheckBox(_fftr('Ajustar clics a múltiplos globales de')); self.step=self.spin(1.,.001,10000.,3); row=QtWidgets.QHBoxLayout(); row.addWidget(self.snap); row.addWidget(self.step); grid.addRow(_fftr(row)); layout.addLayout(grid)
+        self.cursor=QtWidgets.QLabel(_fftr('Cursor: —')); self.cursor.setWordWrap(True); layout.addWidget(self.cursor)
+        self.mode=QtWidgets.QComboBox(); self.mode.addItems(_fflist(['XYZ globales absolutas','ΔXYZ desde el último punto'])); layout.addWidget(self.mode)
         fields=QtWidgets.QFormLayout(); self.fields=[]
         for name in 'XYZ':
-            f=self.spin(); self.fields.append(f); fields.addRow(name,f)
+            f=self.spin(); self.fields.append(f); fields.addRow(_fftr(name),f)
         layout.addLayout(fields)
-        add=QtWidgets.QPushButton('Añadir punto por XYZ'); add.clicked.connect(self.add_numeric); layout.addWidget(add)
+        add=QtWidgets.QPushButton(_fftr('Añadir punto por XYZ')); add.clicked.connect(self.add_numeric); layout.addWidget(add)
         self.table=QtWidgets.QPlainTextEdit(); self.table.setReadOnly(True); self.table.setMaximumHeight(115); layout.addWidget(self.table)
-        self.number_check=QtWidgets.QCheckBox('Mostrar numeración de vértices'); layout.addWidget(self.number_check); self.number_check.toggled.connect(lambda *_:self.redraw())
-        self.undo=QtWidgets.QPushButton('Quitar último punto'); self.undo.clicked.connect(self.remove_last); layout.addWidget(self.undo)
-        self.label=QtWidgets.QLineEdit(extension.obj.Label if extension else 'Trayectoria 3D'); self.label.setReadOnly(extension is not None); layout.addWidget(QtWidgets.QLabel('Nombre de la trayectoria')); layout.addWidget(self.label)
-        self.status=QtWidgets.QLabel('Cambia de vista o selecciona un plano manualmente.'); self.status.setWordWrap(True); layout.addWidget(self.status)
+        self.number_check=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices')); layout.addWidget(self.number_check); self.number_check.toggled.connect(lambda *_:self.redraw())
+        self.undo=QtWidgets.QPushButton(_fftr('Quitar último punto')); self.undo.clicked.connect(self.remove_last); layout.addWidget(self.undo)
+        self.label=QtWidgets.QLineEdit(extension.obj.Label if extension else 'Trayectoria 3D'); self.label.setReadOnly(extension is not None); layout.addWidget(QtWidgets.QLabel(_fftr('Nombre de la trayectoria'))); layout.addWidget(self.label)
+        self.status=QtWidgets.QLabel(_fftr('Cambia de vista o selecciona un plano manualmente.')); self.status.setWordWrap(True); layout.addWidget(self.status)
         for control,signal in [(self.clicks,'toggled'),(self.plane,'currentIndexChanged'),(self.follow,'toggled'),(self.offset,'valueChanged'),(self.snap,'toggled'),(self.step,'valueChanged')]:
             getattr(control,signal).connect(self.settings_changed)
         self.mode.currentIndexChanged.connect(self.reset_fields)
@@ -67,15 +68,15 @@ class CreatePanel:
                 self.auto_normal=new; self.settings_changed()
         except Exception as e:
             if not getattr(self,'camera_error',False):
-                self.camera_error=True; report(e); self.status.setText('No se pudo detectar la vista; selecciona el plano manualmente.')
+                self.camera_error=True; report(e); self.status.setText(_fftr('No se pudo detectar la vista; selecciona el plano manualmente.'))
 
 
     def settings_changed(self,*args):
         if self.plane.currentIndex()!=0: self.auto_normal=self.normal()
-        self.effective.setText(('YZ (X fijo)','XZ (Y fijo)','XY (Z fijo)')[self.normal()]); self.offset.setEnabled(not self.follow.isChecked()); self.step.setEnabled(self.snap.isChecked())
+        self.effective.setText(_fftr(('YZ (X fijo)','XZ (Y fijo)','XY (Z fijo)')[self.normal()])); self.offset.setEnabled(not self.follow.isChecked()); self.step.setEnabled(self.snap.isChecked())
         if self.follow.isChecked():
             old=self.offset.blockSignals(True); self.offset.setValue(self.points[-1][self.normal()] if self.points else 0.); self.offset.blockSignals(old)
-        self.candidate=None; self.cursor.setText('Cursor: —'); self.redraw()
+        self.candidate=None; self.cursor.setText(_fftr('Cursor: —')); self.redraw()
 
     def reset_fields(self,*args):
         vals=(0.,0.,0.) if self.mode.currentIndex() or not self.points else self.points[-1]
@@ -87,21 +88,21 @@ class CreatePanel:
 
     def numeric_preview(self,*args):
         try: self.candidate=self.numeric_point(); self.redraw()
-        except Exception as e: self.status.setText(str(e))
+        except Exception as e: self.status.setText(_fftr(str(e)))
 
     def add_numeric(self,*args):
         try:
             for f in self.fields: f.interpretText()
             self.add_point(self.numeric_point())
-        except Exception as e: self.status.setText(str(e))
+        except Exception as e: self.status.setText(_fftr(str(e)))
 
     def add_point(self,p):
-        check_new_point(self.points,p); self.points.append(tuple(p)); self.refresh(); self.settings_changed(); self.reset_fields(); self.status.setText('Punto añadido. Continúa o pulsa Aceptar.')
+        check_new_point(self.points,p); self.points.append(tuple(p)); self.refresh(); self.settings_changed(); self.reset_fields(); self.status.setText(_fftr('Punto añadido. Continúa o pulsa Aceptar.'))
 
     def remove_last(self,*args):
         if len(self.points)<=self.minimum: return
         self.points.pop()
-        self.refresh(); self.settings_changed(); self.reset_fields(); self.status.setText('Último punto eliminado.')
+        self.refresh(); self.settings_changed(); self.reset_fields(); self.status.setText(_fftr('Último punto eliminado.'))
 
     def refresh(self):
         self.undo.setEnabled(len(self.points)>self.minimum); self.table.setPlainText('\n'.join('%d:  %.4f, %.4f, %.4f' % (i+1,*p) for i,p in enumerate(self.points)) or 'Todavía no hay puntos.'); self.redraw()
@@ -158,16 +159,16 @@ class CreatePanel:
             if event.getButton()!=coin.SoMouseButtonEvent.BUTTON1 or event.getState()!=coin.SoButtonEvent.DOWN: return
             if event.wasCtrlDown() or event.wasShiftDown() or event.wasAltDown(): return
             cb.setHandled(); p=self.from_event(event)
-            if p is None: self.status.setText('Plano casi de canto: gira la vista, cambia de plano o usa XYZ.'); return
+            if p is None: self.status.setText(_fftr('Plano casi de canto: gira la vista, cambia de plano o usa XYZ.')); return
             self.add_point(p)
-        except Exception as e: self.status.setText(str(e)); report(e)
+        except Exception as e: self.status.setText(_fftr(str(e))); report(e)
 
     def motion(self,cb):
         if self.closed or not self.clicks.isChecked() or App.ActiveDocument!=self.doc: return
         try:
             self.candidate=self.from_event(cb.getEvent())
-            self.cursor.setText('Cursor XYZ: %.3f, %.3f, %.3f mm' % self.candidate if self.candidate is not None else 'Plano casi de canto: cambia la vista o el plano.'); self.redraw()
-        except Exception as e: self.status.setText(str(e))
+            self.cursor.setText(_fftr('Cursor XYZ: %.3f, %.3f, %.3f mm' % self.candidate if self.candidate is not None else 'Plano casi de canto: cambia la vista o el plano.')); self.redraw()
+        except Exception as e: self.status.setText(_fftr(str(e)))
 
     def accept(self):
         try:
@@ -202,7 +203,7 @@ class CreatePanel:
         if common.SESSION is self: common.SESSION=None
 
 class CreateCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'create.svg'),'MenuText':'Dibujar trayectoria 3D','ToolTip':'Dibuja una polilínea espacial mediante planos XY/XZ/YZ o coordenadas absolutas y relativas.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'create.svg'),'MenuText':_fftr('Dibujar trayectoria 3D'),'ToolTip':_fftr('Dibuja una polilínea espacial mediante planos XY/XZ/YZ o coordenadas absolutas y relativas.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

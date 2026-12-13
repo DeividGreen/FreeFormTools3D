@@ -13,7 +13,7 @@ BASE=Path(__file__).resolve().parents[1]
 def load_function(name,env):
     tree=ast.parse((BASE/'freeform_tools_length.py').read_text(encoding='utf-8'))
     fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
-    exec(compile(ast.Module(body=[fn],type_ignores=[]),'freeform_tools_length.py','exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[fn],type_ignores=[]),'freeform_tools_length.py','exec'),env)
     return env[name]
 
 class LengthMath(unittest.TestCase):

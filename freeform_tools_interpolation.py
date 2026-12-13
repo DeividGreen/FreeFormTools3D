@@ -1,4 +1,5 @@
 """Draw/link interpolated spatial curves and edit their endpoint tangents."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -29,9 +30,9 @@ class InterpolationPanel(SplinePanel):
     def __init__(self,doc):
         self.curve_geometry=None
         CreatePanel.__init__(self,doc)
-        self.form.setWindowTitle('Dibujar curva por puntos 3D'); self.label.setText('Curva por puntos 3D')
-        hint=QtWidgets.QLabel('La curva pasa por todos los puntos XYZ. Tangencias automáticas al crear; después puedes editarlas con Control de tangencias.'); hint.setWordWrap(True)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+hint.text()).strip());hint.hide()
+        self.form.setWindowTitle(_fftr('Dibujar curva por puntos 3D')); self.label.setText(_fftr('Curva por puntos 3D'))
+        hint=QtWidgets.QLabel(_fftr('La curva pasa por todos los puntos XYZ. Tangencias automáticas al crear; después puedes editarlas con Control de tangencias.')); hint.setWordWrap(True)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+hint.text()).strip()));hint.hide()
         self.form.layout().insertWidget(2,hint)
     def redraw(self,*args):
         CreatePanel.redraw(self)
@@ -39,7 +40,7 @@ class InterpolationPanel(SplinePanel):
         samples=[]
         if len(self.points)>=3:
             try: samples=sample_edge(build_edge(self.points))
-            except Exception as e: self.status.setText('Previsualización: '+str(e))
+            except Exception as e: self.status.setText(_fftr('Previsualización: '+str(e)))
         self.draw(self.curve_geometry,samples)
     def accept(self):
         try:
@@ -63,7 +64,7 @@ class InterpolationPanel(SplinePanel):
 
 
 class DrawCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_draw.svg'),'MenuText':'Dibujar curva por puntos 3D','ToolTip':'Dibuja una B-spline que pasa por todos los puntos de paso.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_draw.svg'),'MenuText':_fftr('Dibujar curva por puntos 3D'),'ToolTip':_fftr('Dibuja una B-spline que pasa por todos los puntos de paso.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -79,7 +80,7 @@ class DrawCommand:
 
 
 class LinkCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_link.svg'),'MenuText':'Curva por puntos desde polilínea','ToolTip':'Interpola todos los vértices de una polilínea Draft abierta.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_link.svg'),'MenuText':_fftr('Curva por puntos desde polilínea'),'ToolTip':_fftr('Interpola todos los vértices de una polilínea Draft abierta.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:
@@ -96,16 +97,16 @@ class LinkCommand:
 
 class TangentDialog:
     def __init__(self,obj):
-        self.obj=obj; self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle('Control de tangencias 3D')
+        self.obj=obj; self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle(_fftr('Control de tangencias 3D'))
         layout=QtWidgets.QVBoxLayout(self.dialog); self.controls=[]
-        note=QtWidgets.QLabel('Direcciones en coordenadas globales XYZ, siempre desde el primer punto hacia el último. La magnitud del vector no importa.'); note.setWordWrap(True); layout.addWidget(note)
-        self.dialog.setToolTip((self.dialog.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        note=QtWidgets.QLabel(_fftr('Direcciones en coordenadas globales XYZ, siempre desde el primer punto hacia el último. La magnitud del vector no importa.')); note.setWordWrap(True); layout.addWidget(note)
+        self.dialog.setToolTip(_fftr((self.dialog.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         sm,em,s,e=settings(obj)
         for title,mode,values in (('Tangente inicial',sm,s),('Tangente final',em,e)):
-            group=QtWidgets.QGroupBox(title); form=QtWidgets.QFormLayout(group); box=QtWidgets.QComboBox(); box.addItems(list(MODES)); box.setCurrentIndex(MODES.index(mode)); form.addRow('Modo',box)
+            group=QtWidgets.QGroupBox(_fftr(title)); form=QtWidgets.QFormLayout(group); box=QtWidgets.QComboBox(); box.addItems(_fflist(list(MODES))); box.setCurrentIndex(MODES.index(mode)); form.addRow(_fftr('Modo'),box)
             fields=[]
             for axis,v in zip('XYZ',values):
-                f=QtWidgets.QDoubleSpinBox(); f.setRange(-1e8,1e8); f.setDecimals(6); f.setValue(v); f.setKeyboardTracking(False); fields.append(f); form.addRow(axis,f)
+                f=QtWidgets.QDoubleSpinBox(); f.setRange(-1e8,1e8); f.setDecimals(6); f.setValue(v); f.setKeyboardTracking(False); fields.append(f); form.addRow(_fftr(axis),f)
             def sync(*args,box=box,fields=fields):
                 for f in fields: f.setEnabled(box.currentIndex()==2)
             box.currentIndexChanged.connect(sync); sync(); self.controls.append((box,fields)); layout.addWidget(group)
@@ -122,14 +123,14 @@ class TangentDialog:
             wp=wire.getGlobalPlacement() if hasattr(wire,'getGlobalPlacement') else wire.Placement
             values=(*modes,*vectors); build_edge([wp.multVec(p) for p in wire.Points],*values)
             self.result=values; self.dialog.accept()
-        except Exception as e: self.status.setText(str(e))
+        except Exception as e: self.status.setText(_fftr(str(e)))
     def run(self):
         execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
         return self.result if execute()==QtWidgets.QDialog.Accepted else None
 
 
 class TangentCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_tangent.svg'),'MenuText':'Control de tangencias 3D','ToolTip':'Edita las tangentes inicial y final de una B-spline por polos o por puntos de paso.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'interp_tangent.svg'),'MenuText':_fftr('Control de tangencias 3D'),'ToolTip':_fftr('Edita las tangentes inicial y final de una B-spline por polos o por puntos de paso.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

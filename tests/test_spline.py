@@ -12,7 +12,7 @@ BASE=Path(__file__).resolve().parents[1]
 def load_defs(file,names,env):
     tree=ast.parse((BASE/file).read_text(encoding='utf-8'))
     nodes=[n for n in tree.body if isinstance(n,(ast.ClassDef,ast.FunctionDef)) and n.name in names]
-    exec(compile(ast.Module(body=nodes,type_ignores=[]),file,'exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+nodes,type_ignores=[]),file,'exec'),env)
     return env
 
 class KnotTests(unittest.TestCase):

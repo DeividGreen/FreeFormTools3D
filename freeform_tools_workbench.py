@@ -1,3 +1,4 @@
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import sys
 import importlib
@@ -5,7 +6,7 @@ import FreeCADGui as Gui
 
 class FreeFormTools3DWorkbench(Gui.Workbench):
     MenuText = 'FreeForm Tools 3D'
-    ToolTip = 'Edición espacial de vértices — BETA 0.26.23'
+    ToolTip = _fftr('Edición espacial de vértices — BETA 0.26.24')
     Icon = os.path.join(os.path.dirname(__file__), 'Resources', 'icons', 'freeform_tools3d.svg')
 
     def Initialize(self):

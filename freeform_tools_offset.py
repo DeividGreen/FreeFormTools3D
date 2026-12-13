@@ -1,4 +1,5 @@
 """Expose FreeCAD's native 3D offset dialog, without changing workbench."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -6,7 +7,7 @@ import freeform_tools_commands as common
 
 class OffsetCommand:
     def GetResources(self):
-        return {'MenuText':'Desfase 3D (Part)','ToolTip':'Abre el desfase 3D nativo de Part sin cambiar de banco de trabajo.','Pixmap':os.path.join(os.path.dirname(__file__),'Resources','icons','offset3d.svg')}
+        return {'MenuText':_fftr('Desfase 3D (Part)'),'ToolTip':_fftr('Abre el desfase 3D nativo de Part sin cambiar de banco de trabajo.'),'Pixmap':os.path.join(os.path.dirname(__file__),'Resources','icons','offset3d.svg')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None and bool(Gui.Selection.getSelection())
     def Activated(self):
         try:

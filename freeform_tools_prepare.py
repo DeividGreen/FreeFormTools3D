@@ -1,4 +1,5 @@
 """Native FreeCAD adapter for C0 continuity preparation; no extra dependency."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -91,7 +92,7 @@ class CAD:
         if any(abs(getattr(x,k)-getattr(y,k))>tol for k in ('XMin','XMax','YMin','YMax','ZMin','ZMax')):raise ValueError('Las dimensiones exteriores han cambiado.')
 
 class PrepareCommand:
-    def GetResources(self):return {'Pixmap':common.ICONS+'/prepare.svg','Accel':'J, N','MenuText':'Preparar geometría CAD (continuidad C0)','ToolTip':'Analiza BOP y separa discontinuidades C0 en una copia independiente; no suaviza ni convierte a malla. J, N.'}
+    def GetResources(self):return {'Pixmap':common.ICONS+'/prepare.svg','Accel':'J, N','MenuText':_fftr('Preparar geometría CAD (continuidad C0)'),'ToolTip':_fftr('Analiza BOP y separa discontinuidades C0 en una copia independiente; no suaviza ni convierte a malla. J, N.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         doc=App.ActiveDocument

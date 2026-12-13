@@ -47,7 +47,7 @@ class GuiAdapterTests(unittest.TestCase):
         tree=ast.parse(path.read_text()); names={'choose_radius','choose_node','selected_arc_node','FilletCommand'}
         self.dialog=Mock(); self.gui=Mock(); self.qt=SimpleNamespace(QInputDialog=self.dialog,QMessageBox=Mock())
         self.ns={'QtWidgets':self.qt,'Gui':self.gui,'plan':plan,'arc_node':arc_node,'radius_entries':radius_entries,'tup':lambda p:p,'radius_limit':__import__('freeform_tools_fillet_math').radius_limit}
-        exec(compile(ast.Module(body=[n for n in tree.body if getattr(n,'name',None) in names],type_ignores=[]),str(path),'exec'),self.ns)
+        exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[n for n in tree.body if getattr(n,'name',None) in names],type_ignores=[]),str(path),'exec'),self.ns)
     def test_current_radius_and_new_radius(self):
         self.dialog.getDouble.return_value=(12,True)
         self.assertEqual(self.ns['choose_radius'](P,R,1),[0,12,8,0]); self.assertEqual(self.dialog.getDouble.call_args.args[3],5)

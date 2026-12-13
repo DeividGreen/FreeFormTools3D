@@ -1,4 +1,5 @@
 """GUI: create and edit corner radii, toggle the source polygon."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -18,7 +19,7 @@ def choose_radius(points,radii,i):
     limit=min(1e8,math.floor(limit*1000000)/1000000)
     if limit<=0 and radii[i]==0: raise ValueError('No queda espacio para un redondeo en este nodo.')
     default=radii[i] if radii[i]>0 else min(5.,limit/2)
-    r,ok=QtWidgets.QInputDialog.getDouble(Gui.getMainWindow(),'Redondear / editar vértice 3D',f'Nodo {i+1} — radio actual: {radii[i]:.6f} mm.\nNuevo radio en mm (0 = quitar redondeo).\nMáximo disponible: {limit:.6f} mm',min(default,limit),0.,limit,6)
+    r,ok=QtWidgets.QInputDialog.getDouble(Gui.getMainWindow(),_fftr('Redondear / editar vértice 3D'),_fftr(f'Nodo {i+1} — radio actual: {radii[i]:.6f} mm.\nNuevo radio en mm (0 = quitar redondeo).\nMáximo disponible: {limit:.6f} mm'),min(default,limit),0.,limit,6)
     if not ok: return None
     if radii[i]>0 and r>0 and abs(r-radii[i])<=.500001e-6 and radii[i]<=limit+1e-6: r=radii[i]
     rs=list(radii); rs[i]=r; plan(points,rs); return rs
@@ -41,12 +42,12 @@ def choose_node(radii):
     entries=radius_entries(radii)
     if not entries: raise ValueError('La trayectoria no tiene nodos interiores.')
     default=next((i for i,r in enumerate(radii[1:-1]) if r>0),0)
-    label,ok=QtWidgets.QInputDialog.getItem(Gui.getMainWindow(),'Editar redondeos','Selecciona un nodo de la polilínea de control:',entries,default,False)
-    return entries.index(label)+1 if ok else None
+    label,ok=QtWidgets.QInputDialog.getItem(Gui.getMainWindow(),_fftr('Editar redondeos'),_fftr('Selecciona un nodo de la polilínea de control:'),_fflist(entries),default,False)
+    return _fflist(entries).index(label)+1 if ok else None
 
 
 class FilletCommand:
-    def GetResources(self): return {'Accel':'J, F','Pixmap':os.path.join(common.ICONS,'fillet.svg'),'MenuText':'Redondear / editar vértice 3D','ToolTip':'Selecciona un nodo interior para redondear, un arco existente para cambiar su radio o la trayectoria redondeada en el árbol para elegir un nodo. 0 elimina el redondeo.'}
+    def GetResources(self): return {'Accel':'J, F','Pixmap':os.path.join(common.ICONS,'fillet.svg'),'MenuText':_fftr('Redondear / editar vértice 3D'),'ToolTip':_fftr('Selecciona un nodo interior para redondear, un arco existente para cambiar su radio o la trayectoria redondeada en el árbol para elegir un nodo. 0 elimina el redondeo.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:
@@ -75,7 +76,7 @@ class FilletCommand:
             if rs is None or rs==radii: return
             if obj and obj.InList:
                 buttons=QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No
-                if QtWidgets.QMessageBox.question(Gui.getMainWindow(),'FreeForm Tools 3D','Modificar radios puede cambiar la numeración de aristas y afectar a barridos dependientes. ¿Continuar?',buttons,QtWidgets.QMessageBox.No)!=QtWidgets.QMessageBox.Yes: return
+                if QtWidgets.QMessageBox.question(Gui.getMainWindow(),_fftr('FreeForm Tools 3D'),_fftr('Modificar radios puede cambiar la numeración de aristas y afectar a barridos dependientes. ¿Continuar?'),buttons,QtWidgets.QMessageBox.No)!=QtWidgets.QMessageBox.Yes: return
             doc=edit.doc; doc.openTransaction('FreeForm Tools 3D: redondear vértice')
             try:
                 if obj is None:
@@ -94,7 +95,7 @@ class FilletCommand:
         except Exception as e: message(e); report(e)
 
 class ToggleControlCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'fillet_control.svg'),'MenuText':'Alternar control de redondeos','ToolTip':'Selecciona la trayectoria redondeada o su polilínea de control para alternar ambas vistas.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'fillet_control.svg'),'MenuText':_fftr('Alternar control de redondeos'),'ToolTip':_fftr('Selecciona la trayectoria redondeada o su polilínea de control para alternar ambas vistas.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

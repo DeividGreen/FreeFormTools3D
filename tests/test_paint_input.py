@@ -24,7 +24,7 @@ class QtInputTests(unittest.TestCase):
         self.physical=False
         env=dict(QtCore=Q,QtGui=NS(QCursor=NS(pos=lambda:None)),QtWidgets=NS(QApplication=NS(instance=lambda:self.qtapp,mouseButtons=lambda:int(self.physical))),App=self.app,report=self.report,sys=NS(platform='linux'))
         tree=ast.parse((BASE/'freeform_tools_paint_input.py').read_text(encoding='utf-8'))
-        exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,(ast.ClassDef,ast.FunctionDef))],type_ignores=[]),'paint_input','exec'),env)
+        exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[n for n in tree.body if isinstance(n,(ast.ClassDef,ast.FunctionDef))],type_ignores=[]),'paint_input','exec'),env)
         self.env=env;env['install'](p);self.guard=p._paint_input
         self.viewport=widget('QWidget',widget('Gui::View3DInventorViewer'))
         self.panel_widget=widget('QPushButton',widget('QDockWidget'))

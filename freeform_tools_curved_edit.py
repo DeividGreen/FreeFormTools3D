@@ -1,4 +1,5 @@
 """Existing manipulators, with a BRep-preserving commit for curved patches."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -31,9 +32,9 @@ class CurvedPanel(MovePanel):
             a,b=e.FirstParameter,e.LastParameter; samples=[tup(e.valueAt(a+(b-a)*t/32)) for t in range(33)]
             i,j=match(world,samples[0]),match(world,samples[-1]); self.samples.append((i,j,samples))
         super().__init__(o,ids,0,world_points=world)
-        self.form.setWindowTitle('Editar sólido con superficies curvas')
-        note=QtWidgets.QLabel('Conserva las B-splines originales y adapta sus aristas a los nuevos nodos. Mover, girar, escalar e influencia proporcional. Sin preservación de planitud en este modo. Validación BOP al aceptar; las transformaciones que no puedan coserse se rechazan.'); note.setWordWrap(True); self.form.layout().insertWidget(2,note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form.setWindowTitle(_fftr('Editar sólido con superficies curvas'))
+        note=QtWidgets.QLabel(_fftr('Conserva las B-splines originales y adapta sus aristas a los nuevos nodos. Mover, girar, escalar e influencia proporcional. Sin preservación de planitud en este modo. Validación BOP al aceptar; las transformaciones que no puedan coserse se rechazan.')); note.setWordWrap(True); self.form.layout().insertWidget(2,note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
     def draw_geometry(self,pts):
         for i,j,samples in self.samples:
             a,b=pts[i]-self.world[i],pts[j]-self.world[j]

@@ -4,6 +4,7 @@ A consumed press may prevent the native viewport from acquiring its implicit
 mouse grab. Motion may also arrive through a different QWidget or QWindow.
 Never cancel an owned gesture just because its event receiver changes.
 """
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 from PySide import QtCore, QtGui
 from freeform_tools_commands import QtWidgets, report
 import FreeCAD as App
@@ -99,7 +100,7 @@ class PaintInput(QtCore.QObject):
 
     def fail(self,exc):
         self.cancel();report(exc)
-        if self.panel is not None:self.panel.status.setText(str(exc))
+        if self.panel is not None:self.panel.status.setText(_fftr(str(exc)))
 
     def start(self,p,source,watched=None):
         if self.owner is not None:

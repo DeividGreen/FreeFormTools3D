@@ -1,4 +1,5 @@
 """One-object brush/box selector, returning standard FreeCAD subelements."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os, math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -20,19 +21,19 @@ class PaintPanel:
         if self.shape.isNull(): raise ValueError('Selecciona un objeto con geometría Part.')
         if len(self.shape.Vertexes)>500 or len(self.shape.Faces)>500 or len(self.shape.Edges)>1500: raise ValueError('Límite del selector: 500 vértices, 500 caras y 1500 aristas.')
         self.original=tuple(original); self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.cursor_overlay=None; self.hover=None; self.callbacks=[]; self.closed=False; self.drag=None; self.selected=set(); self.projected={}; self.samples={}; self.face_mesh={}; self.face_projection={}; self._projection_key=None; self._replace_pending=False
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Selección por arrastre 3D'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Selecciona sobre '+obj.Label+' manteniendo pulsado el botón izquierdo. Suelta para detener el pincel o aplicar el marco. Puedes encadenar tantos gestos como quieras. Aceptar deja la selección de FreeCAD lista para cualquier herramienta.');note.setWordWrap(True);layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Selección por arrastre 3D')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Selecciona sobre '+obj.Label+' manteniendo pulsado el botón izquierdo. Suelta para detener el pincel o aplicar el marco. Puedes encadenar tantos gestos como quieras. Aceptar deja la selección de FreeCAD lista para cualquier herramienta.'));note.setWordWrap(True);layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         row=QtWidgets.QFormLayout();layout.addLayout(row)
-        self.kind=QtWidgets.QComboBox();self.kind.addItems(['Solo vértices','Solo aristas','Solo caras']);row.addRow('Elementos',self.kind)
-        self.method=QtWidgets.QComboBox();self.method.addItems(['Pincel (mantener pulsado)','Marco rectangular']);self.method.setCurrentIndex(1);row.addRow('Método',self.method)
-        self.operation=QtWidgets.QComboBox();self.operation.addItems(['Añadir a selección','Quitar de selección','Reemplazar si hay aciertos']);row.addRow('Operación',self.operation)
-        self.box_rule=QtWidgets.QComboBox();self.box_rule.addItems(['Intersectar (parcial)','Contener completamente']);row.addRow('Criterio del marco',self.box_rule)
-        self.radius=QtWidgets.QSpinBox();self.radius.setRange(3,60);self.radius.setValue(14);self.radius.setSuffix(' px');row.addRow('Radio del pincel',self.radius)
-        self.through=QtWidgets.QCheckBox('Atravesar el sólido (incluye elementos ocultos)');self.through.setChecked(True);layout.addWidget(self.through)
-        note=QtWidgets.QLabel('Marco parcial: basta con tocar el interior de una cara; no necesita su centro. Marco completo: engloba el elemento. Pincel: solo selecciona al mantener pulsado. Rueda: radio; Ctrl + rueda: zoom. Clic derecho cancela el gesto, no la selección. Sin atravesar, se comprueba la visibilidad. Vaciar selección borra los elementos elegidos.');note.setWordWrap(True);layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
-        self.clear=QtWidgets.QPushButton('Vaciar selección');layout.addWidget(self.clear);self.clear.clicked.connect(self.clear_selection)
+        self.kind=QtWidgets.QComboBox();self.kind.addItems(_fflist(['Solo vértices','Solo aristas','Solo caras']));row.addRow(_fftr('Elementos'),self.kind)
+        self.method=QtWidgets.QComboBox();self.method.addItems(_fflist(['Pincel (mantener pulsado)','Marco rectangular']));self.method.setCurrentIndex(1);row.addRow(_fftr('Método'),self.method)
+        self.operation=QtWidgets.QComboBox();self.operation.addItems(_fflist(['Añadir a selección','Quitar de selección','Reemplazar si hay aciertos']));row.addRow(_fftr('Operación'),self.operation)
+        self.box_rule=QtWidgets.QComboBox();self.box_rule.addItems(_fflist(['Intersectar (parcial)','Contener completamente']));row.addRow(_fftr('Criterio del marco'),self.box_rule)
+        self.radius=QtWidgets.QSpinBox();self.radius.setRange(3,60);self.radius.setValue(14);self.radius.setSuffix(' px');row.addRow(_fftr('Radio del pincel'),self.radius)
+        self.through=QtWidgets.QCheckBox(_fftr('Atravesar el sólido (incluye elementos ocultos)'));self.through.setChecked(True);layout.addWidget(self.through)
+        note=QtWidgets.QLabel(_fftr('Marco parcial: basta con tocar el interior de una cara; no necesita su centro. Marco completo: engloba el elemento. Pincel: solo selecciona al mantener pulsado. Rueda: radio; Ctrl + rueda: zoom. Clic derecho cancela el gesto, no la selección. Sin atravesar, se comprueba la visibilidad. Vaciar selección borra los elementos elegidos.'));note.setWordWrap(True);layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
+        self.clear=QtWidgets.QPushButton(_fftr('Vaciar selección'));layout.addWidget(self.clear);self.clear.clicked.connect(self.clear_selection)
         self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
         initial='Vertex'; self.kind.setCurrentIndex(KINDS.index(initial)); self.selected={n for n in self.original if n.startswith(initial)}
         self.kind.currentIndexChanged.connect(self.change_kind); self.method.currentIndexChanged.connect(self.change_method); self.through.toggled.connect(lambda *_: self.redraw()); self.radius.valueChanged.connect(lambda *_: self.redraw_cursor()); self.change_method(); self.status_update()
@@ -46,7 +47,7 @@ class PaintPanel:
             kind=event.getClassTypeId();self.callbacks.append((kind,self.view.addEventCallbackPivy(kind,cb)))
         install_input(self)
         self.redraw()
-    def status_update(self): self.status.setText('%d elementos seleccionados. Mantén pulsado el botón izquierdo; suelta para finalizar el gesto. Aceptar conserva la selección.'%len(self.selected))
+    def status_update(self): self.status.setText(_fftr('%d elementos seleccionados. Mantén pulsado el botón izquierdo; suelta para finalizar el gesto. Aceptar conserva la selección.'%len(self.selected)))
     def ensure_unchanged(self):
         # The object property supplies a shallow TopoShape wrapper. Do not compare
         # against a geometric copy, which has a different TShape even at rest.
@@ -253,7 +254,7 @@ class PaintPanel:
                 else:self.end_gesture(p)
         except Exception as exc:
             if guard is not None:guard.fail(exc)
-            else:self.cancel_drag();report(exc);self.status.setText(str(exc))
+            else:self.cancel_drag();report(exc);self.status.setText(_fftr(str(exc)))
     def motion(self,cb):
         if self.closed:return
         guard=getattr(self,'_paint_input',None)
@@ -266,7 +267,7 @@ class PaintPanel:
                 self.move_pointer(p)
         except Exception as exc:
             if guard is not None:guard.fail(exc)
-            else:self.cancel_drag();report(exc);self.status.setText(str(exc))
+            else:self.cancel_drag();report(exc);self.status.setText(_fftr(str(exc)))
     def redraw(self):
         if self.closed or self.overlay is None:return
         try:
@@ -335,7 +336,7 @@ class PaintPanel:
         return True
 
 class PaintCommand:
-    def GetResources(self):return {'Accel':'J, B','Pixmap':os.path.join(common.ICONS,'paint_select.svg'),'MenuText':'Selección por arrastre 3D','ToolTip':'Selecciona vértices, aristas o caras con pincel o marco rectangular.'}
+    def GetResources(self):return {'Accel':'J, B','Pixmap':os.path.join(common.ICONS,'paint_select.svg'),'MenuText':_fftr('Selección por arrastre 3D'),'ToolTip':_fftr('Selecciona vértices, aristas o caras con pincel o marco rectangular.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

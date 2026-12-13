@@ -1,4 +1,5 @@
 """Topology edits for open Draft polylines. Keep original object and Undo."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -67,14 +68,14 @@ def selection():
 def confirm(edit,action):
     if not edit.obj.InList: return True
     buttons=QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.No
-    return QtWidgets.QMessageBox.question(Gui.getMainWindow(),'FreeForm Tools 3D',action+' cambiará la numeración de aristas/vértices y puede afectar a operaciones dependientes (barridos, referencias, etc.). ¿Continuar?',buttons,QtWidgets.QMessageBox.No)==QtWidgets.QMessageBox.Yes
+    return QtWidgets.QMessageBox.question(Gui.getMainWindow(),_fftr('FreeForm Tools 3D'),_fftr(action+' cambiará la numeración de aristas/vértices y puede afectar a operaciones dependientes (barridos, referencias, etc.). ¿Continuar?'),buttons,QtWidgets.QMessageBox.No)==QtWidgets.QMessageBox.Yes
 
 
 def select_object(o):
     Gui.Selection.clearSelection(); Gui.Selection.addSelection(o)
 
 class RemoveCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'remove.svg'),'MenuText':'Eliminar vértice','ToolTip':'Elimina el nodo seleccionado y une directamente sus vecinos. Ctrl+Z para deshacer.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'remove.svg'),'MenuText':_fftr('Eliminar vértice'),'ToolTip':_fftr('Elimina el nodo seleccionado y une directamente sus vecinos. Ctrl+Z para deshacer.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:
@@ -86,7 +87,7 @@ class RemoveCommand:
         except Exception as e: message(e); report(e)
 
 class AddCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'insert.svg'),'MenuText':'Añadir vértices','ToolTip':'Selecciona una arista para insertar un nodo, o un extremo para prolongar la trayectoria.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'insert.svg'),'MenuText':_fftr('Añadir vértices'),'ToolTip':_fftr('Selecciona una arista para insertar un nodo, o un extremo para prolongar la trayectoria.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -96,7 +97,7 @@ class AddCommand:
                 if len(shape.Vertexes)!=2: raise ValueError('Selecciona un segmento recto.')
                 a,b=sorted(edit.node(v.Point) for v in shape.Vertexes)
                 if b!=a+1: raise ValueError('No se puede asociar la arista a un segmento consecutivo.')
-                percent,ok=QtWidgets.QInputDialog.getDouble(Gui.getMainWindow(),'Insertar vértice',f'Posición (%) desde el nodo {a+1} hacia el {b+1}:',50.,.01,99.99,2)
+                percent,ok=QtWidgets.QInputDialog.getDouble(Gui.getMainWindow(),_fftr('Insertar vértice'),_fftr(f'Posición (%) desde el nodo {a+1} hacia el {b+1}:'),50.,.01,99.99,2)
                 if not ok: return
                 points=insert_node([tup(p) for p in edit.world],a,percent/100.)
                 if not confirm(edit,'Insertar el vértice'): return
@@ -113,7 +114,7 @@ class AddCommand:
                 if not confirm(edit,'Prolongar la trayectoria'): return
                 edit.reverse=idx==0
                 from freeform_tools_create import CreatePanel
-                panel=CreatePanel(edit.doc,extension=edit); panel.form.setWindowTitle('Prolongar trayectoria 3D'); common.SESSION=panel
+                panel=CreatePanel(edit.doc,extension=edit); panel.form.setWindowTitle(_fftr('Prolongar trayectoria 3D')); common.SESSION=panel
                 Gui.Selection.clearSelection(); Gui.Control.showDialog(panel); panel.activate()
         except Exception as e:
             if panel is not None:

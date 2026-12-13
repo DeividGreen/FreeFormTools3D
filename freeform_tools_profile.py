@@ -1,4 +1,5 @@
 """Create and edit parametric sections perpendicular to a 3D path."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import re
 from pivy import coin
@@ -13,39 +14,39 @@ from freeform_tools_profile_object import KINDS, ProfileProxy, is_profile, setti
 class ProfileDialog:
     def __init__(self,path,source=None,obj=None,selected_vertex=None):
         self.path=path; self.source=source; self.obj=obj; self.result=None; self.root=None; self.overlay=None
-        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle('Perfil perpendicular a trayectoria 3D')
+        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle(_fftr('Perfil perpendicular a trayectoria 3D'))
         outer=QtWidgets.QVBoxLayout(self.dialog)
         scroll=QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); outer.addWidget(scroll)
         body=QtWidgets.QWidget(); scroll.setWidget(body); layout=QtWidgets.QVBoxLayout(body)
         self.dialog.resize(510,680)
-        layout.addWidget(QtWidgets.QLabel('<b>FreeForm Tools 3D · BETA 0.26.23</b>'))
-        note=QtWidgets.QLabel('Trayectoria: '+path.Label); note.setWordWrap(True); layout.addWidget(note); body.setToolTip('El anclaje elegido se sitúa sobre la trayectoria, con los desplazamientos locales indicados. El eje Z local sigue la tangente.')
+        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+        note=QtWidgets.QLabel(_fftr('Trayectoria: '+path.Label)); note.setWordWrap(True); layout.addWidget(note); body.setToolTip(_fftr('El anclaje elegido se sitúa sobre la trayectoria, con los desplazamientos locales indicados. El eje Z local sigue la tangente.'))
         form=QtWidgets.QFormLayout(); layout.addLayout(form)
         if obj: _,kind,_,mode,value,reverse,reference,roll,radius,width,height,anchor,ax,ay,vertex,dx,dy=settings(obj)
         else: kind,mode,value,reverse,reference,roll,radius,width,height=(KINDS[2] if source else KINDS[0],MODES[0],0.,False,REFERENCES[0],0.,5.,10.,6.)
         if not obj: anchor,ax,ay,vertex,dx,dy=(ANCHORS[4] if selected_vertex else ANCHORS[2] if source else ANCHORS[0],0.,0.,selected_vertex or 1,0.,0.)
-        self.kind=QtWidgets.QComboBox(); self.kind.addItems([KINDS[2]] if source else list(KINDS[:2])); self.kind.setCurrentText(kind); self.kind.setEnabled(obj is None and source is None); form.addRow('Perfil:',self.kind)
-        if source: form.addRow('Sketch original:',QtWidgets.QLabel(source.Label))
-        self.mode=QtWidgets.QComboBox(); self.mode.addItems(list(MODES)); self.mode.setCurrentText(mode); form.addRow('Posición:',self.mode)
-        self.percent=self.spin(0,100,value if mode==MODES[0] else 0,' %'); form.addRow('Porcentaje:',self.percent)
-        self.distance=self.spin(0,1e9,value if mode==MODES[1] else 0,' mm'); form.addRow('Distancia recorrida:',self.distance)
-        self.reverse=QtWidgets.QCheckBox('Invertir sentido de recorrido'); self.reverse.setChecked(reverse); form.addRow(self.reverse)
-        self.ref=QtWidgets.QComboBox(); self.ref.addItems(list(REFERENCES)); self.ref.setCurrentText(reference); form.addRow('Arriba del perfil:',self.ref)
-        self.roll=self.spin(-360,360,roll,'°'); form.addRow('Giro sobre tangente:',self.roll)
-        self.radius=self.spin(.0001,1e9,radius,' mm'); form.addRow('Radio:',self.radius)
-        self.width=self.spin(.0001,1e9,width,' mm'); form.addRow('Anchura:',self.width)
-        self.height=self.spin(.0001,1e9,height,' mm'); form.addRow('Altura:',self.height)
-        group=QtWidgets.QGroupBox('Anclaje y desplazamiento local'); layout.addWidget(group); af=QtWidgets.QFormLayout(group)
-        self.anchor=QtWidgets.QComboBox(); self.anchor.addItems(list(ANCHORS if source else ANCHORS[:4])); self.anchor.setCurrentText(anchor); af.addRow('Punto de anclaje:',self.anchor)
-        self.ax=self.spin(-1e9,1e9,ax,' mm'); af.addRow('X local del anclaje:',self.ax)
-        self.ay=self.spin(-1e9,1e9,ay,' mm'); af.addRow('Y local del anclaje:',self.ay)
+        self.kind=QtWidgets.QComboBox(); _ffchoices(self.kind, [KINDS[2]] if source else list(KINDS[:2])); self.kind.setCurrentText(_fftr(kind)); self.kind.setEnabled(obj is None and source is None); form.addRow(_fftr('Perfil:'),self.kind)
+        if source: form.addRow(_fftr('Sketch original:'),QtWidgets.QLabel(source.Label))
+        self.mode=QtWidgets.QComboBox(); _ffchoices(self.mode, list(MODES)); self.mode.setCurrentText(_fftr(mode)); form.addRow(_fftr('Posición:'),self.mode)
+        self.percent=self.spin(0,100,value if mode==MODES[0] else 0,' %'); form.addRow(_fftr('Porcentaje:'),self.percent)
+        self.distance=self.spin(0,1e9,value if mode==MODES[1] else 0,' mm'); form.addRow(_fftr('Distancia recorrida:'),self.distance)
+        self.reverse=QtWidgets.QCheckBox(_fftr('Invertir sentido de recorrido')); self.reverse.setChecked(reverse); form.addRow(_fftr(self.reverse))
+        self.ref=QtWidgets.QComboBox(); _ffchoices(self.ref, list(REFERENCES)); self.ref.setCurrentText(_fftr(reference)); form.addRow(_fftr('Arriba del perfil:'),self.ref)
+        self.roll=self.spin(-360,360,roll,'°'); form.addRow(_fftr('Giro sobre tangente:'),self.roll)
+        self.radius=self.spin(.0001,1e9,radius,' mm'); form.addRow(_fftr('Radio:'),self.radius)
+        self.width=self.spin(.0001,1e9,width,' mm'); form.addRow(_fftr('Anchura:'),self.width)
+        self.height=self.spin(.0001,1e9,height,' mm'); form.addRow(_fftr('Altura:'),self.height)
+        group=QtWidgets.QGroupBox(_fftr('Anclaje y desplazamiento local')); layout.addWidget(group); af=QtWidgets.QFormLayout(group)
+        self.anchor=QtWidgets.QComboBox(); _ffchoices(self.anchor, list(ANCHORS if source else ANCHORS[:4])); self.anchor.setCurrentText(_fftr(anchor)); af.addRow(_fftr('Punto de anclaje:'),self.anchor)
+        self.ax=self.spin(-1e9,1e9,ax,' mm'); af.addRow(_fftr('X local del anclaje:'),self.ax)
+        self.ay=self.spin(-1e9,1e9,ay,' mm'); af.addRow(_fftr('Y local del anclaje:'),self.ay)
         self.vertex=QtWidgets.QComboBox()
-        for i,p in enumerate(sketch_vertices(source),1): self.vertex.addItem(f'Vertex{i}: ({p[0]:.4f}, {p[1]:.4f})',i)
-        if source and self.vertex.findData(vertex)<0: self.vertex.addItem(f'Vertex{vertex} (no disponible)',vertex)
-        if source: self.vertex.setCurrentIndex(self.vertex.findData(vertex)); af.addRow('Vértice original:',self.vertex)
-        self.dx=self.spin(-1e9,1e9,dx,' mm'); af.addRow('Desplazamiento ΔX:',self.dx)
-        self.dy=self.spin(-1e9,1e9,dy,' mm'); af.addRow('Desplazamiento ΔY:',self.dy)
-        self.preview=QtWidgets.QCheckBox('Previsualizar perfil y anclaje en la vista 3D'); self.preview.setChecked(True); layout.addWidget(self.preview)
+        for i,p in enumerate(sketch_vertices(source),1): self.vertex.addItem(_fftr(f'Vertex{i}: ({p[0]:.4f}, {p[1]:.4f})'),i)
+        if source and self.vertex.findData(vertex)<0: self.vertex.addItem(_fftr(f'Vertex{vertex} (no disponible)'),vertex)
+        if source: self.vertex.setCurrentIndex(self.vertex.findData(vertex)); af.addRow(_fftr('Vértice original:'),self.vertex)
+        self.dx=self.spin(-1e9,1e9,dx,' mm'); af.addRow(_fftr('Desplazamiento ΔX:'),self.dx)
+        self.dy=self.spin(-1e9,1e9,dy,' mm'); af.addRow(_fftr('Desplazamiento ΔY:'),self.dy)
+        self.preview=QtWidgets.QCheckBox(_fftr('Previsualizar perfil y anclaje en la vista 3D')); self.preview.setChecked(True); layout.addWidget(self.preview)
         self.summary=QtWidgets.QLabel(); self.summary.setWordWrap(True); layout.addWidget(self.summary)
         self.buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); outer.addWidget(self.buttons)
         self.buttons.accepted.connect(self.accept); self.buttons.rejected.connect(self.dialog.reject)
@@ -55,23 +56,23 @@ class ProfileDialog:
     def spin(self,lo,hi,value,suffix):
         s=QtWidgets.QDoubleSpinBox(); s.setDecimals(4); s.setRange(lo,hi); s.setValue(value); s.setSuffix(suffix); s.setKeyboardTracking(False); return s
     def values(self):
-        mode=self.mode.currentText(); return (self.path,self.kind.currentText(),self.source,mode,self.percent.value() if mode==MODES[0] else self.distance.value(),self.reverse.isChecked(),self.ref.currentText(),self.roll.value(),self.radius.value(),self.width.value(),self.height.value(),self.anchor.currentText(),self.ax.value(),self.ay.value(),int(self.vertex.itemData(self.vertex.currentIndex()) or 1) if self.source else 1,self.dx.value(),self.dy.value())
+        mode=_ffchoice(self.mode); return (self.path,_ffchoice(self.kind),self.source,mode,self.percent.value() if mode==MODES[0] else self.distance.value(),self.reverse.isChecked(),_ffchoice(self.ref),self.roll.value(),self.radius.value(),self.width.value(),self.height.value(),_ffchoice(self.anchor),self.ax.value(),self.ay.value(),int(self.vertex.itemData(self.vertex.currentIndex()) or 1) if self.source else 1,self.dx.value(),self.dy.value())
     def refresh(self,*args):
-        kind=self.kind.currentText(); pct=self.mode.currentText()==MODES[0]
+        kind=_ffchoice(self.kind); pct=_ffchoice(self.mode)==MODES[0]
         self.percent.setEnabled(pct); self.distance.setEnabled(not pct); self.radius.setEnabled(kind==KINDS[0]); self.width.setEnabled(kind==KINDS[1]); self.height.setEnabled(kind==KINDS[1])
-        custom=self.anchor.currentText()==ANCHORS[3]; self.ax.setEnabled(custom); self.ay.setEnabled(custom); self.vertex.setEnabled(self.anchor.currentText()==ANCHORS[4])
+        custom=_ffchoice(self.anchor)==ANCHORS[3]; self.ax.setEnabled(custom); self.ay.setEnabled(custom); self.vertex.setEnabled(_ffchoice(self.anchor)==ANCHORS[4])
         self.clear_preview()
         try:
             vals=self.values(); shape,pl,d,total,z,fb=calculate(*vals)
             a=section_anchor(shape,self.source,*vals[11:15]); dx,dy=vals[15:17]
             p=pl.multVec(vec((a[0]-dx,a[1]-dy,0.))); actual=pl.multVec(vec((*a,0.)))
-            self.summary.setText(f'Longitud: {total:.4f} mm · Posición: {d:.4f} mm\nPunto de trayectoria XYZ: {p.x:.4f}, {p.y:.4f}, {p.z:.4f} mm\nAnclaje local XY: {a[0]:.4f}, {a[1]:.4f} mm\nAnclaje final XYZ: {actual.x:.4f}, {actual.y:.4f}, {actual.z:.4f} mm\nNormal XYZ: {z[0]:.4f}, {z[1]:.4f}, {z[2]:.4f}'+('\nAviso: se usa un eje alternativo porque la referencia es paralela a la tangente.' if fb else ''))
-            self.summary.setText(self.summary.text()+f'\nContornos: {len(shape.Wires)} · Agujeros: {max(0,len(shape.Wires)-1)}')
+            self.summary.setText(_fftr(f'Longitud: {total:.4f} mm · Posición: {d:.4f} mm\nPunto de trayectoria XYZ: {p.x:.4f}, {p.y:.4f}, {p.z:.4f} mm\nAnclaje local XY: {a[0]:.4f}, {a[1]:.4f} mm\nAnclaje final XYZ: {actual.x:.4f}, {actual.y:.4f}, {actual.z:.4f} mm\nNormal XYZ: {z[0]:.4f}, {z[1]:.4f}, {z[2]:.4f}'+('\nAviso: se usa un eje alternativo porque la referencia es paralela a la tangente.' if fb else '')))
+            self.summary.setText(_fftr(self.summary.text()+f'\nContornos: {len(shape.Wires)} · Agujeros: {max(0,len(shape.Wires)-1)}'))
             self.result=vals
             try: self.draw(shape,pl,p,actual)
             except Exception as exc:
-                self.clear_preview(); self.summary.setText(self.summary.text()+'\nPrevisualización no disponible: '+str(exc))
-        except Exception as exc: self.summary.setText(str(exc)); self.result=None
+                self.clear_preview(); self.summary.setText(_fftr(self.summary.text()+'\nPrevisualización no disponible: '+str(exc)))
+        except Exception as exc: self.summary.setText(_fftr(str(exc))); self.result=None
         self.buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(self.result is not None)
     def clear_preview(self):
         if self.overlay is not None: self.overlay.removeAllChildren()
@@ -116,7 +117,7 @@ def apply(obj,vals):
     obj.AnchorMode=anchor; obj.AnchorX=ax; obj.AnchorY=ay; obj.AnchorVertex=vertex; obj.OffsetX=dx; obj.OffsetY=dy
 
 class ProfileCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'profile.svg'),'MenuText':'Perfil perpendicular a trayectoria 3D','ToolTip':'Selecciona una trayectoria (opcionalmente con un sketch cerrado) para crear una sección normal; selecciona una sección existente para editarla.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'profile.svg'),'MenuText':_fftr('Perfil perpendicular a trayectoria 3D'),'ToolTip':_fftr('Selecciona una trayectoria (opcionalmente con un sketch cerrado) para crear una sección normal; selecciona una sección existente para editarla.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

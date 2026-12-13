@@ -1,4 +1,5 @@
 """Task panel for conforming subdivision of solid faces and edges."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -18,25 +19,25 @@ class SubdividePanel:
     def __init__(self,o,names):
         self.obj=o; self.doc=o.Document; self.source=checked_shape(o); self.names=tuple(names); self.calc=Subdivision(self.source,names); self.valid=True
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Subdividir caras y aristas de sólido 3D'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Cortes paramétricos UV configurables. El sentido se toma de la arista seleccionada. Los cortes se propagan por caras cuadrangulares; las caras poligonales planas terminan el corte con una subdivisión radial. Con un corte al 50 % se intentan conservar cuadriláteros; otros casos pueden generar triángulos. La forma original se conserva. Crea una copia independiente.'); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Subdividir caras y aristas de sólido 3D')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Cortes paramétricos UV configurables. El sentido se toma de la arista seleccionada. Los cortes se propagan por caras cuadrangulares; las caras poligonales planas terminan el corte con una subdivisión radial. Con un corte al 50 % se intentan conservar cuadriláteros; otros casos pueden generar triángulos. La forma original se conserva. Crea una copia independiente.')); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         controls=QtWidgets.QFormLayout(); layout.addLayout(controls)
-        self.count=QtWidgets.QSpinBox(); self.count.setRange(1,12); self.count.setValue(1); controls.addRow('Número de cortes por dirección',self.count)
-        self.position=QtWidgets.QDoubleSpinBox(); self.position.setRange(1,99); self.position.setValue(50); self.position.setDecimals(2); self.position.setSuffix(' %'); controls.addRow('Posición (un solo corte)',self.position)
-        self.bias=QtWidgets.QDoubleSpinBox(); self.bias.setRange(-90,90); self.bias.setDecimals(2); self.bias.setSuffix(' %'); controls.addRow('Desplazar distribución (varios)',self.bias); self.bias.setEnabled(False)
-        self.reverse=QtWidgets.QCheckBox('Invertir sentido de las aristas'); layout.addWidget(self.reverse)
-        self.numbers=QtWidgets.QCheckBox('Mostrar numeración de vértices (nuevos en amarillo)'); layout.addWidget(self.numbers); self.numbers.toggled.connect(self.redraw)
-        c=self.calc; self.status=QtWidgets.QLabel('%d → %d caras; %d → %d aristas; %d → %d vértices. %d caras originales afectadas. Validación BOP al aceptar.'%(len(c.faces),len(c.cells),len(self.source.Edges),len(c.keys),len(c.points),len(c.nodes),len(c.plan)+len(c.radial))); self.status.setWordWrap(True); layout.addWidget(self.status)
+        self.count=QtWidgets.QSpinBox(); self.count.setRange(1,12); self.count.setValue(1); controls.addRow(_fftr('Número de cortes por dirección'),self.count)
+        self.position=QtWidgets.QDoubleSpinBox(); self.position.setRange(1,99); self.position.setValue(50); self.position.setDecimals(2); self.position.setSuffix(' %'); controls.addRow(_fftr('Posición (un solo corte)'),self.position)
+        self.bias=QtWidgets.QDoubleSpinBox(); self.bias.setRange(-90,90); self.bias.setDecimals(2); self.bias.setSuffix(' %'); controls.addRow(_fftr('Desplazar distribución (varios)'),self.bias); self.bias.setEnabled(False)
+        self.reverse=QtWidgets.QCheckBox(_fftr('Invertir sentido de las aristas')); layout.addWidget(self.reverse)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices (nuevos en amarillo)')); layout.addWidget(self.numbers); self.numbers.toggled.connect(self.redraw)
+        c=self.calc; self.status=QtWidgets.QLabel(_fftr('%d → %d caras; %d → %d aristas; %d → %d vértices. %d caras originales afectadas. Validación BOP al aceptar.'%(len(c.faces),len(c.cells),len(self.source.Edges),len(c.keys),len(c.points),len(c.nodes),len(c.plan)+len(c.radial)))); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.count.valueChanged.connect(self.recalculate); self.position.valueChanged.connect(self.recalculate); self.bias.valueChanged.connect(self.recalculate); self.reverse.toggled.connect(self.recalculate)
     def recalculate(self,*args):
         try:
             single=self.count.value()==1; self.position.setEnabled(single); self.bias.setEnabled(not single)
             ts=(round(self.position.value()/100,12),) if single else cut_positions(self.count.value(),self.bias.value()/100)
             self.calc=Subdivision(self.source,self.names,ts,self.reverse.isChecked()); self.valid=True
-            c=self.calc; self.status.setText('%d → %d caras; %d → %d aristas; %d → %d vértices. Validación BOP al aceptar.'%(len(c.faces),len(c.cells),len(self.source.Edges),len(c.keys),len(c.points),len(c.nodes)))
+            c=self.calc; self.status.setText(_fftr('%d → %d caras; %d → %d aristas; %d → %d vértices. Validación BOP al aceptar.'%(len(c.faces),len(c.cells),len(self.source.Edges),len(c.keys),len(c.points),len(c.nodes))))
         except Exception as exc:
-            self.valid=False; self.status.setText(str(exc))
+            self.valid=False; self.status.setText(_fftr(str(exc)))
         self.redraw()
     def getStandardButtons(self):
         buttons=QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel; return int(getattr(buttons,'value',buttons))
@@ -91,7 +92,7 @@ class SubdividePanel:
         if common.SESSION is self: common.SESSION=None
 
 class SubdivideCommand:
-    def GetResources(self): return {'Accel':'J, L','Pixmap':os.path.join(common.ICONS,'subdivide.svg'),'MenuText':'Subdividir caras y aristas de sólido 3D','ToolTip':'Cortes en anillo y subdivisión CAD. En caras no compatibles con el editor original abre la división U/V; en aristas de tubos abre el editor de secciones. J, V fuerza U/V.'}
+    def GetResources(self): return {'Accel':'J, L','Pixmap':os.path.join(common.ICONS,'subdivide.svg'),'MenuText':_fftr('Subdividir caras y aristas de sólido 3D'),'ToolTip':_fftr('Cortes en anillo y subdivisión CAD. En caras no compatibles con el editor original abre la división U/V; en aristas de tubos abre el editor de secciones. J, V fuerza U/V.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

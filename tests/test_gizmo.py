@@ -15,7 +15,7 @@ def function(file,name,env,cls=None):
     tree=ast.parse((BASE/file).read_text()); nodes=tree.body
     if cls: nodes=next(n for n in nodes if isinstance(n,ast.ClassDef) and n.name==cls).body
     node=next(n for n in nodes if isinstance(n,ast.FunctionDef) and n.name==name)
-    exec(compile(ast.Module(body=[node],type_ignores=[]),file,'exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[node],type_ignores=[]),file,'exec'),env)
     return env[name]
 
 class GeometryTests(unittest.TestCase):

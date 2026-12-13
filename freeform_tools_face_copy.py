@@ -1,11 +1,12 @@
 """Independent exact CAD faces, without a mesh, thickness or source link."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import FreeCAD as App
 import FreeCADGui as Gui
 import freeform_tools_commands as common
 from freeform_tools_profile_object import root_coordinates
 
 class CopyFacesCommand:
-    def GetResources(self):return {'Pixmap':common.ICONS+'/copyface.svg','MenuText':'Copiar caras como superficies independientes','ToolTip':'Duplica las caras seleccionadas como objetos CAD independientes sin grosor. Mantiene el sólido original.'}
+    def GetResources(self):return {'Pixmap':common.ICONS+'/copyface.svg','MenuText':_fftr('Copiar caras como superficies independientes'),'ToolTip':_fftr('Duplica las caras seleccionadas como objetos CAD independientes sin grosor. Mantiene el sólido original.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

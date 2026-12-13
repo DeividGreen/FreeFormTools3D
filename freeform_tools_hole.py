@@ -1,4 +1,5 @@
 """Task panel for relocating and resizing analytic through holes."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os, math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -15,15 +16,15 @@ class HolePanel:
         self.obj=o; self.doc=o.Document; self.live=source_shape(o); self.signature=self.live.exportBrepToString(); self.source=self.live.copy()
         self.cad=CAD(); self.h=inspect(self.cad,self.source,'face' if name.startswith('Face') else 'edge',int(name[4:])-1); self.u,self.v=tangent_basis(self.h.axis)
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False; self.cache=None
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Editar taladro cilíndrico pasante'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Desplaza el taladro en su plano transversal o cambia su diámetro. Conserva el eje y la profundidad. U y V son direcciones globales indicadas abajo. Crea una copia BRep independiente.'); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Editar taladro cilíndrico pasante')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Desplaza el taladro en su plano transversal o cambia su diámetro. Conserva el eje y la profundidad. U y V son direcciones globales indicadas abajo. Crea una copia BRep independiente.')); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         fmt=lambda p:'(%+.4f, %+.4f, %+.4f)'%tuple(p)
-        info=QtWidgets.QLabel('Centro de referencia: '+fmt(self.h.centers[0])+' mm\nEje: '+fmt(self.h.axis)+'\nU: '+fmt(self.u)+'\nV: '+fmt(self.v)+'\nProfundidad: %.5f mm'%self.h.height); info.setWordWrap(True); layout.addWidget(info)
+        info=QtWidgets.QLabel(_fftr('Centro de referencia: '+fmt(self.h.centers[0])+' mm\nEje: '+fmt(self.h.axis)+'\nU: '+fmt(self.u)+'\nV: '+fmt(self.v)+'\nProfundidad: %.5f mm'%self.h.height)); info.setWordWrap(True); layout.addWidget(info)
         row=QtWidgets.QFormLayout(); self.du=MovePanel.spin(-1e8,1e8,0.,' mm',5,1.); self.dv=MovePanel.spin(-1e8,1e8,0.,' mm',5,1.); self.diameter=MovePanel.spin(.00002,2e8,self.h.radius*2,' mm',5,.5)
-        row.addRow('Desplazamiento U',self.du); row.addRow('Desplazamiento V',self.dv); row.addRow('Diámetro nuevo',self.diameter); layout.addLayout(row)
+        row.addRow(_fftr('Desplazamiento U'),self.du); row.addRow(_fftr('Desplazamiento V'),self.dv); row.addRow(_fftr('Diámetro nuevo'),self.diameter); layout.addLayout(row)
         self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
-        b=QtWidgets.QPushButton('Calcular y validar geometría CAD'); b.clicked.connect(self.check); layout.addWidget(b)
+        b=QtWidgets.QPushButton(_fftr('Calcular y validar geometría CAD')); b.clicked.connect(self.check); layout.addWidget(b)
         for c in (self.du,self.dv,self.diameter): c.valueChanged.connect(self.redraw)
     def getStandardButtons(self):
         b=QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel; return int(getattr(b,'value',b))
@@ -45,16 +46,16 @@ class HolePanel:
                 self.line(self.overlay,circle(c,self.h.radius),(.4,.8,1.),2); self.line(self.overlay,circle(add(c,delta),r),(1.,.75,.12),3)
                 self.line(self.overlay,[vec(c),vec(add(c,delta))],(.3,1.,.4),2)
             self.line(self.overlay,[vec(add(c,delta)) for c in self.h.centers],(1.,.75,.12),2)
-            self.status.setText('Diámetro original %.5f → %.5f mm. Vista teórica; comprobar geometría CAD al aceptar.'%(2*self.h.radius,2*r))
-        except Exception as exc: self.status.setText(str(exc))
+            self.status.setText(_fftr('Diámetro original %.5f → %.5f mm. Vista teórica; comprobar geometría CAD al aceptar.'%(2*self.h.radius,2*r)))
+        except Exception as exc: self.status.setText(_fftr(str(exc)))
     def build(self):
         values=self.read()
         if self.cache is not None and self.cache[0]==values: return self.cache[1]
         result=edit(self.cad,self.source,self.h,*values); self.cache=(values,result); return result
     def check(self):
         try:
-            s=self.build(); self.status.setText('Geometría válida. %d caras; volumen %.5f mm³. Comprobación BOP correcta.'%(len(s.Faces),s.Volume))
-        except Exception as exc: self.status.setText(str(exc)); message(exc); report(exc)
+            s=self.build(); self.status.setText(_fftr('Geometría válida. %d caras; volumen %.5f mm³. Comprobación BOP correcta.'%(len(s.Faces),s.Volume)))
+        except Exception as exc: self.status.setText(_fftr(str(exc))); message(exc); report(exc)
     def accept(self):
         try:
             o=self.doc.getObject(self.obj.Name)
@@ -81,7 +82,7 @@ class HolePanel:
         if common.SESSION is self: common.SESSION=None
 
 class HoleCommand:
-    def GetResources(self): return {'Accel':'J, D','Pixmap':os.path.join(common.ICONS,'hole.svg'),'MenuText':'Editar taladro cilíndrico pasante','ToolTip':'Desplaza o cambia el diámetro de un taladro interior pasante, seleccionando su pared o una arista circular completa.'}
+    def GetResources(self): return {'Accel':'J, D','Pixmap':os.path.join(common.ICONS,'hole.svg'),'MenuText':_fftr('Editar taladro cilíndrico pasante'),'ToolTip':_fftr('Desplaza o cambia el diámetro de un taladro interior pasante, seleccionando su pared o una arista circular completa.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

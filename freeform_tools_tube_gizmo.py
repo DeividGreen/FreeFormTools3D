@@ -1,4 +1,5 @@
 """Viewport interaction for circular sections, independent of solid editing."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import math
 from pivy import coin
 from freeform_tools_commands import MovePanel,vec,tup,COLORS,report
@@ -29,7 +30,7 @@ class TubeGizmo:
         self.drag=None
         if self.mode.currentIndex()==1 and self.auto.isChecked():
             try:self.store();self.auto.setChecked(False)
-            except Exception as e:self.status.setText(str(e));return
+            except Exception as e:self.status.setText(_fftr(str(e)));return
         self.redraw()
     def auto_changed(self,checked):
         self.drag=None
@@ -62,7 +63,7 @@ class TubeGizmo:
                 distances=[(math.dist(p,self.view.getPointOnScreen(vec(q[0]))),i) for i,q in enumerate(rows)]
                 d,i=min(distances)
                 if d<=12:self.store();self.refresh(i);cb.setHandled()
-        except Exception as e:self.drag=None;self.status.setText(str(e));report(e)
+        except Exception as e:self.drag=None;self.status.setText(_fftr(str(e)));report(e)
     def motion(self,cb):
         if self.closed or self.drag is None:return
         try:
@@ -79,9 +80,9 @@ class TubeGizmo:
             old=self.current();self.write_row(transform_row(d['row'],mode,d['axis'],amount))
             try:self.snapshot()
             except ValueError as exc:
-                self.write_row(old);self.status.setText(str(exc));cb.setHandled();return
+                self.write_row(old);self.status.setText(_fftr(str(exc)));cb.setHandled();return
             self.redraw();cb.setHandled()
-        except Exception as e:self.drag=None;self.status.setText(str(e));report(e)
+        except Exception as e:self.drag=None;self.status.setText(_fftr(str(e)));report(e)
     def draw_controls(self,rows):
         if self.auto.isChecked():
             for w,x in zip(self.normal,rows[self.index][1]):MovePanel.write_field(w,x)

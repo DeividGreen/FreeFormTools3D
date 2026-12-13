@@ -41,5 +41,5 @@ class OffsetRouting(unittest.TestCase):
         gui=Mock();gui.Control.activeDialog.return_value=False;gui.listCommands.return_value=['Part_Offset'];common=SimpleNamespace(SESSION=None,message=Mock(),report=Mock())
         env={'Gui':gui,'common':common}
         with patch.dict(sys.modules,{'PartGui':Mock()}):
-            exec(compile(ast.Module(body=[node],type_ignores=[]),str(p),'exec'),env);env['OffsetCommand']().Activated()
+            exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[node],type_ignores=[]),str(p),'exec'),env);env['OffsetCommand']().Activated()
         gui.runCommand.assert_called_once_with('Part_Offset',0);gui.activateWorkbench.assert_not_called();common.message.assert_not_called()

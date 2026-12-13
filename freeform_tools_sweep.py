@@ -1,4 +1,5 @@
 """Sweep wizard: select sections, validate, preview and commit once."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -18,10 +19,10 @@ from freeform_tools_sweep_frames import LAWS
 class SweepDialog:
     def __init__(self,path,profiles,selected,obj=None):
         self.path=path; self.profiles=profiles; self.obj=obj; self.root=None; self.overlay=None; self.result=None; self.validated=None
-        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle('Asistente de barridos 3D'); self.dialog.resize(690,690)
+        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle(_fftr('Asistente de barridos 3D')); self.dialog.resize(690,690)
         layout=QtWidgets.QVBoxLayout(self.dialog)
-        layout.addWidget(QtWidgets.QLabel('<b>FreeForm Tools 3D · BETA 0.26.23</b>'))
-        label=QtWidgets.QLabel('Trayectoria: '+path.Label); label.setWordWrap(True); layout.addWidget(label); self.dialog.setToolTip('Marca un perfil al inicio para sección constante, o perfiles al 0 % y 100 % más los intermedios que desees. Se ordenan por distancia automáticamente.')
+        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+        label=QtWidgets.QLabel(_fftr('Trayectoria: '+path.Label)); label.setWordWrap(True); layout.addWidget(label); self.dialog.setToolTip(_fftr('Marca un perfil al inicio para sección constante, o perfiles al 0 % y 100 % más los intermedios que desees. Se ordenan por distancia automáticamente.'))
         self.list=QtWidgets.QListWidget(); layout.addWidget(self.list,1)
         # Sort the display in the normal path direction; actual sweep order follows Reverse.
         rows=[]
@@ -32,42 +33,42 @@ class SweepDialog:
             except Exception as exc: rows.append((float('inf'),p,p.Label+' — '+str(exc)))
         self.profiles=[]
         for _,p,txt in sorted(rows,key=lambda a:a[0]):
-            self.profiles.append(p); item=QtWidgets.QListWidgetItem(txt); item.setFlags(item.flags()|QtCore.Qt.ItemIsUserCheckable); item.setCheckState(QtCore.Qt.Checked if p in selected else QtCore.Qt.Unchecked); self.list.addItem(item)
+            self.profiles.append(p); item=QtWidgets.QListWidgetItem(_fftr(txt)); item.setFlags(item.flags()|QtCore.Qt.ItemIsUserCheckable); item.setCheckState(QtCore.Qt.Checked if p in selected else QtCore.Qt.Unchecked); self.list.addItem(_fftr(item))
         self.advanced=object_options(obj) if obj else dict(mode=ADVANCED_MODES[0],binormal=(0,0,1),guide=None,guide_reverse=False,orders={})
         self.orders=dict(self.advanced['orders'])
         form=QtWidgets.QFormLayout(); layout.addLayout(form)
-        self.solid=QtWidgets.QCheckBox('Crear sólido cerrado'); self.solid.setChecked(bool(obj.Solid) if obj else True); form.addRow(self.solid)
-        self.orientation=QtWidgets.QComboBox(); self.orientation.addItems(list(ORIENTATION_CHOICES)); self.orientation.setCurrentText(self.advanced['mode'] if self.advanced['mode']!=ADVANCED_MODES[0] else str(obj.OrientationMode) if obj else ORIENTATIONS[0]); form.addRow('Orientación:',self.orientation)
+        self.solid=QtWidgets.QCheckBox(_fftr('Crear sólido cerrado')); self.solid.setChecked(bool(obj.Solid) if obj else True); form.addRow(_fftr(self.solid))
+        self.orientation=QtWidgets.QComboBox(); _ffchoices(self.orientation, list(ORIENTATION_CHOICES)); self.orientation.setCurrentText(_fftr(self.advanced['mode'] if self.advanced['mode']!=ADVANCED_MODES[0] else str(obj.OrientationMode) if obj else ORIENTATIONS[0])); form.addRow(_fftr('Orientación:'),self.orientation)
         self.axis_widget=QtWidgets.QWidget(); axis_layout=QtWidgets.QHBoxLayout(self.axis_widget); axis_layout.setContentsMargins(0,0,0,0)
         self.axes=[]
         for name,value in zip('XYZ',self.advanced['binormal']):
-            axis_layout.addWidget(QtWidgets.QLabel(name)); spin=QtWidgets.QDoubleSpinBox(); spin.setDecimals(6); spin.setRange(-1000000,1000000); spin.setValue(value); axis_layout.addWidget(spin); self.axes.append(spin)
+            axis_layout.addWidget(QtWidgets.QLabel(_fftr(name))); spin=QtWidgets.QDoubleSpinBox(); spin.setDecimals(6); spin.setRange(-1000000,1000000); spin.setValue(value); axis_layout.addWidget(spin); self.axes.append(spin)
         for name,v in [('X',(1,0,0)),('Y',(0,1,0)),('Z',(0,0,1))]:
-            b=QtWidgets.QPushButton('+'+name); b.clicked.connect(lambda checked=False,v=v:self.set_axis(v)); axis_layout.addWidget(b)
-        form.addRow('Binormal global:',self.axis_widget)
+            b=QtWidgets.QPushButton(_fftr('+'+name)); b.clicked.connect(lambda checked=False,v=v:self.set_axis(v)); axis_layout.addWidget(b)
+        form.addRow(_fftr('Binormal global:'),self.axis_widget)
         self.guide_widget=QtWidgets.QWidget(); gl=QtWidgets.QVBoxLayout(self.guide_widget); gl.setContentsMargins(0,0,0,0)
-        self.guide_combo=QtWidgets.QComboBox(); self.guide_objects=[None]; self.guide_combo.addItem('Selecciona una trayectoria auxiliar…'); gl.addWidget(self.guide_combo)
+        self.guide_combo=QtWidgets.QComboBox(); self.guide_objects=[None]; self.guide_combo.addItem(_fftr('Selecciona una trayectoria auxiliar…')); gl.addWidget(self.guide_combo)
         forbidden=[path,*profiles]
         if obj: forbidden.extend([obj,*getattr(obj,'InListRecursive',[])])
         for candidate in path.Document.Objects:
             if candidate in forbidden: continue
             try: ordered_path(candidate)
             except Exception: continue
-            self.guide_objects.append(candidate); self.guide_combo.addItem(candidate.Label+' ['+candidate.Name+']')
+            self.guide_objects.append(candidate); self.guide_combo.addItem(_fftr(candidate.Label+' ['+candidate.Name+']'))
         if self.advanced['guide'] in self.guide_objects: self.guide_combo.setCurrentIndex(self.guide_objects.index(self.advanced['guide']))
-        self.guide_reverse=QtWidgets.QCheckBox('Invertir sentido de la guía'); self.guide_reverse.setChecked(self.advanced['guide_reverse']); gl.addWidget(self.guide_reverse)
-        form.addRow('Guía auxiliar:',self.guide_widget)
+        self.guide_reverse=QtWidgets.QCheckBox(_fftr('Invertir sentido de la guía')); self.guide_reverse.setChecked(self.advanced['guide_reverse']); gl.addWidget(self.guide_reverse)
+        form.addRow(_fftr('Guía auxiliar:'),self.guide_widget)
         self.twist_widget=QtWidgets.QWidget(); tl=QtWidgets.QFormLayout(self.twist_widget); tl.setContentsMargins(0,0,0,0)
-        self.twist_angle=QtWidgets.QDoubleSpinBox(); self.twist_angle.setRange(-720,720); self.twist_angle.setDecimals(2); self.twist_angle.setSuffix(' °'); self.twist_angle.setValue(self.advanced.get('twist_angle',90.)); tl.addRow('Giro total:',self.twist_angle)
-        self.twist_law=QtWidgets.QComboBox(); self.twist_law.addItems(list(LAWS)); self.twist_law.setCurrentText(self.advanced.get('twist_law',LAWS[0])); tl.addRow('Ley de giro:',self.twist_law); form.addRow(self.twist_widget)
-        self.sample_count=QtWidgets.QSpinBox(); self.sample_count.setRange(9,241); self.sample_count.setValue(self.advanced.get('sample_count',41)); self.sample_count.setPrefix('Secciones mínimas: '); form.addRow(self.sample_count)
-        self.mapping_button=QtWidgets.QPushButton('Correspondencia de agujeros…'); form.addRow(self.mapping_button)
-        self.mapping_status=QtWidgets.QLabel(); self.mapping_status.setWordWrap(True); form.addRow(self.mapping_status)
-        self.transition=QtWidgets.QComboBox(); self.transition.addItems(list(TRANSITIONS)); self.transition.setCurrentText(str(obj.TransitionMode) if obj else TRANSITIONS[1]); form.addRow('Transición en esquinas:',self.transition)
-        self.hide=QtWidgets.QCheckBox('Ocultar trayectoria y perfiles al aceptar (se conservan)'); self.hide.setChecked(obj is None); form.addRow(self.hide)
-        self.orientation.setToolTip('Frenet corregido reduce giros sin garantizar torsión cero. La binormal fija exige no ser paralela a la tangente; la guía auxiliar orienta por longitud relativa y no obliga a contacto con el borde. Las aristas del contorno se corresponden automáticamente. Los agujeros admiten orden manual (por defecto, centroide local X/Y). Guía auxiliar suave y Torsión angular: un perfil inicial, interpolación por secciones sobre curvas suaves (no barrido nativo exacto). Revisa siempre el resultado.')
-        self.preview=QtWidgets.QPushButton('Calcular y previsualizar barrido'); layout.addWidget(self.preview)
-        self.summary=QtWidgets.QLabel('Pulsa Calcular para verificar la geometría.'); self.summary.setWordWrap(True); layout.addWidget(self.summary)
+        self.twist_angle=QtWidgets.QDoubleSpinBox(); self.twist_angle.setRange(-720,720); self.twist_angle.setDecimals(2); self.twist_angle.setSuffix(' °'); self.twist_angle.setValue(self.advanced.get('twist_angle',90.)); tl.addRow(_fftr('Giro total:'),self.twist_angle)
+        self.twist_law=QtWidgets.QComboBox(); _ffchoices(self.twist_law, list(LAWS)); self.twist_law.setCurrentText(_fftr(self.advanced.get('twist_law',LAWS[0]))); tl.addRow(_fftr('Ley de giro:'),self.twist_law); form.addRow(_fftr(self.twist_widget))
+        self.sample_count=QtWidgets.QSpinBox(); self.sample_count.setRange(9,241); self.sample_count.setValue(self.advanced.get('sample_count',41)); self.sample_count.setPrefix('Secciones mínimas: '); form.addRow(_fftr(self.sample_count))
+        self.mapping_button=QtWidgets.QPushButton(_fftr('Correspondencia de agujeros…')); form.addRow(_fftr(self.mapping_button))
+        self.mapping_status=QtWidgets.QLabel(); self.mapping_status.setWordWrap(True); form.addRow(_fftr(self.mapping_status))
+        self.transition=QtWidgets.QComboBox(); _ffchoices(self.transition, list(TRANSITIONS)); self.transition.setCurrentText(_fftr(str(obj.TransitionMode) if obj else TRANSITIONS[1])); form.addRow(_fftr('Transición en esquinas:'),self.transition)
+        self.hide=QtWidgets.QCheckBox(_fftr('Ocultar trayectoria y perfiles al aceptar (se conservan)')); self.hide.setChecked(obj is None); form.addRow(_fftr(self.hide))
+        self.orientation.setToolTip(_fftr('Frenet corregido reduce giros sin garantizar torsión cero. La binormal fija exige no ser paralela a la tangente; la guía auxiliar orienta por longitud relativa y no obliga a contacto con el borde. Las aristas del contorno se corresponden automáticamente. Los agujeros admiten orden manual (por defecto, centroide local X/Y). Guía auxiliar suave y Torsión angular: un perfil inicial, interpolación por secciones sobre curvas suaves (no barrido nativo exacto). Revisa siempre el resultado.'))
+        self.preview=QtWidgets.QPushButton(_fftr('Calcular y previsualizar barrido')); layout.addWidget(self.preview)
+        self.summary=QtWidgets.QLabel(_fftr('Pulsa Calcular para verificar la geometría.')); self.summary.setWordWrap(True); layout.addWidget(self.summary)
         self.buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); layout.addWidget(self.buttons)
         self.buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(False)
         self.preview.clicked.connect(self.refresh); self.buttons.accepted.connect(self.accept); self.buttons.rejected.connect(self.dialog.reject)
@@ -79,10 +80,10 @@ class SweepDialog:
     def set_axis(self,values):
         for spin,value in zip(self.axes,values): spin.setValue(value)
     def orientation_changed(self,*args):
-        mode=self.orientation.currentText()
+        mode=_ffchoice(self.orientation)
         self.axis_widget.setVisible(mode==ADVANCED_MODES[1]); self.guide_widget.setVisible(mode in (ADVANCED_MODES[2],ADVANCED_MODES[3])); self.twist_widget.setVisible(mode==ADVANCED_MODES[4]); self.sample_count.setVisible(mode in ADVANCED_MODES[3:]); self.transition.setEnabled(mode not in ADVANCED_MODES[3:]); self.invalidate()
     def update_mapping_status(self):
-        self.mapping_status.setText('Correspondencia manual: '+str(len(self.orders))+' perfil(es).' if self.orders else 'Correspondencia de canales: automática.')
+        self.mapping_status.setText(_fftr('Correspondencia manual: '+str(len(self.orders))+' perfil(es).' if self.orders else 'Correspondencia de canales: automática.'))
     def edit_mapping(self,*args):
         try:
             selected=[p for i,p in enumerate(self.profiles) if self.list.item(i).checkState()==QtCore.Qt.Checked]
@@ -99,14 +100,14 @@ class SweepDialog:
                     details.append(f'{i}: X={c.x:.3f}, Y={c.y:.3f}')
                 rows.append((p,len(loops)-1,('\n'.join(details) or 'Sin agujeros; borra la correspondencia anterior.')))
             if not rows:
-                QtWidgets.QMessageBox.information(self.dialog,'Correspondencia','Selecciona perfiles con dos o más agujeros para definir su correspondencia manual.'); return
-            d=QtWidgets.QDialog(self.dialog); d.setWindowTitle('Correspondencia de canales'); d.resize(660,400)
-            layout=QtWidgets.QVBoxLayout(d); d.setToolTip('Los agujeros se numeran por centroide local X, luego Y. Para cada perfil indica qué agujero corresponde a los canales 1, 2, … (ejemplo 2,1 invierte dos agujeros). Deja el campo vacío para usar el orden automático. Las coordenadas de la tabla son locales al perfil.')
+                QtWidgets.QMessageBox.information(self.dialog,_fftr('Correspondencia'),_fftr('Selecciona perfiles con dos o más agujeros para definir su correspondencia manual.')); return
+            d=QtWidgets.QDialog(self.dialog); d.setWindowTitle(_fftr('Correspondencia de canales')); d.resize(660,400)
+            layout=QtWidgets.QVBoxLayout(d); d.setToolTip(_fftr('Los agujeros se numeran por centroide local X, luego Y. Para cada perfil indica qué agujero corresponde a los canales 1, 2, … (ejemplo 2,1 invierte dos agujeros). Deja el campo vacío para usar el orden automático. Las coordenadas de la tabla son locales al perfil.'))
             scroll=QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); content=QtWidgets.QWidget(); form=QtWidgets.QFormLayout(content); scroll.setWidget(content); layout.addWidget(scroll,1)
             fields=[]
             for p,n,detail in rows:
-                box=QtWidgets.QWidget(); bl=QtWidgets.QVBoxLayout(box); bl.setContentsMargins(0,0,0,0); lab=QtWidgets.QLabel(detail); bl.addWidget(lab)
-                field=QtWidgets.QLineEdit(','.join(map(str,self.orders.get(p.Name,[])))); field.setPlaceholderText(','.join(map(str,range(1,n+1)))+' (automático)'); bl.addWidget(field); form.addRow(p.Label+' ['+p.Name+']',box); fields.append((p,n,field))
+                box=QtWidgets.QWidget(); bl=QtWidgets.QVBoxLayout(box); bl.setContentsMargins(0,0,0,0); lab=QtWidgets.QLabel(_fftr(detail)); bl.addWidget(lab)
+                field=QtWidgets.QLineEdit(','.join(map(str,self.orders.get(p.Name,[])))); field.setPlaceholderText(_fftr(','.join(map(str,range(1,n+1)))+' (automático)')); bl.addWidget(field); form.addRow(_fftr(p.Label+' ['+p.Name+']'),box); fields.append((p,n,field))
             status=QtWidgets.QLabel(''); status.setWordWrap(True); layout.addWidget(status)
             buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); layout.addWidget(buttons); buttons.rejected.connect(d.reject)
             result={}
@@ -116,7 +117,7 @@ class SweepDialog:
                         text=field.text().strip(); order=parse_order(text,n)
                         result[p.Name]=order if text else None
                     d.accept()
-                except Exception as exc: status.setText(str(exc))
+                except Exception as exc: status.setText(_fftr(str(exc)))
             buttons.accepted.connect(apply)
             execute=getattr(d,'exec',None) or d.exec_
             if execute()==QtWidgets.QDialog.Accepted:
@@ -127,12 +128,12 @@ class SweepDialog:
         except Exception as exc: message(exc); report(exc)
     def values(self):
         selected=[p for i,p in enumerate(self.profiles) if self.list.item(i).checkState()==QtCore.Qt.Checked]
-        mode=self.orientation.currentText(); advanced=mode if mode in ADVANCED_MODES[1:] else ADVANCED_MODES[0]
+        mode=_ffchoice(self.orientation); advanced=mode if mode in ADVANCED_MODES[1:] else ADVANCED_MODES[0]
         opts=dict(mode=advanced,binormal=tuple(v.value() for v in self.axes),guide=self.guide_objects[self.guide_combo.currentIndex()] if advanced in (ADVANCED_MODES[2],ADVANCED_MODES[3]) else None,guide_reverse=self.guide_reverse.isChecked(),orders={p.Name:self.orders[p.Name] for p in selected if p.Name in self.orders})
-        opts.update(twist_angle=self.twist_angle.value(),twist_law=self.twist_law.currentText(),sample_count=self.sample_count.value())
-        return (selected,self.solid.isChecked(),mode if mode in ORIENTATIONS else ORIENTATIONS[0],self.transition.currentText(),opts)
+        opts.update(twist_angle=self.twist_angle.value(),twist_law=_ffchoice(self.twist_law),sample_count=self.sample_count.value())
+        return (selected,self.solid.isChecked(),mode if mode in ORIENTATIONS else ORIENTATIONS[0],_ffchoice(self.transition),opts)
     def invalidate(self,*args):
-        self.validated=None; self.clear(); self.summary.setText('Parámetros modificados. Pulsa Calcular.'); self.buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(False)
+        self.validated=None; self.clear(); self.summary.setText(_fftr('Parámetros modificados. Pulsa Calcular.')); self.buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(False)
     def clear(self):
         if self.overlay is not None: self.overlay.removeAllChildren()
     def color(self,parent,c): common.MovePanel.color(self,parent,c)
@@ -165,8 +166,8 @@ class SweepDialog:
                         pts=edge.discretize(Number=60)
                         if len(pts)>1: common.MovePanel.line(self,self.overlay,pts,(.15,.85,.85),2)
             except Exception as exc: self.clear(); text+='\nPrevisualización gráfica no disponible: '+str(exc)
-            self.summary.setText(text)
-        except Exception as exc: self.summary.setText('No se pudo calcular: '+str(exc)); report(exc)
+            self.summary.setText(_fftr(text))
+        except Exception as exc: self.summary.setText(_fftr('No se pudo calcular: '+str(exc))); report(exc)
     def accept(self):
         if self.validated is not None: self.result=(*self.validated,self.hide.isChecked()); self.dialog.accept()
     def run(self):
@@ -183,7 +184,7 @@ class SweepDialog:
             self.root=None; self.overlay=None
 
 class SweepCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'sweep.svg'),'MenuText':'Asistente de barridos 3D','ToolTip':'Selecciona una trayectoria o sus perfiles vinculados; crea un barrido constante o multisección, también entre contornos con distinto número de aristas, guía auxiliar y correspondencia manual de canales. Selecciona un barrido existente para editarlo.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'sweep.svg'),'MenuText':_fftr('Asistente de barridos 3D'),'ToolTip':_fftr('Selecciona una trayectoria o sus perfiles vinculados; crea un barrido constante o multisección, también entre contornos con distinto número de aristas, guía auxiliar y correspondencia manual de canales. Selecciona un barrido existente para editarlo.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

@@ -11,7 +11,7 @@ def panel_class(app,gui,report):
     tree=ast.parse(FILE.read_text(encoding='utf-8'))
     cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='PaintPanel')
     env=dict(App=app,Gui=gui,report=report, message=report,coin=NS(SoMouseButtonEvent=NS(BUTTON1=1,BUTTON3=3),SoButtonEvent=NS(DOWN=1,UP=2)),MovePanel=NS(line=None,color=None),update_selection=update_selection, QtWidgets=NS(QApplication=NS(mouseButtons=lambda:1)),common=NS(QtCore=NS(Qt=NS(LeftButton=1))))
-    exec(compile(ast.Module(body=[cls],type_ignores=[]),str(FILE),'exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[cls],type_ignores=[]),str(FILE),'exec'),env)
     return env['PaintPanel']
 
 class Events(unittest.TestCase):

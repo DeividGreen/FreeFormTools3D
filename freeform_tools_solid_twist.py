@@ -1,4 +1,5 @@
 """Task panel for a non-destructive, re-editable twist of a straight prism."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os, math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -33,12 +34,12 @@ class TwistPanel:
         self.obj=o; self.doc=o.Document; self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
         self.points=p; self.loops=f; self.ids=ids; self.initial=angle; self.editable=is_twisted(o); self.placement=o.Placement if self.editable else App.Placement()
         _,_,_,_,_,axis,h=prism(p,f,ids)
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Torsión suave de sólido'); layout=QtWidgets.QVBoxLayout(self.form)
-        info=QtWidgets.QLabel('Prisma recto · %d vértices por base · altura %.4f mm'%(len(ids),h)); info.setWordWrap(True); layout.addWidget(info); self.form.setToolTip('Giro alrededor de la normal hacia la cara elegida. Conserva la sección mediante aristas curvas; crea una copia independiente.')
-        self.angle=MovePanel.spin(-720,720,angle,' °',3,5); row=QtWidgets.QFormLayout(); row.addRow('Giro total',self.angle); layout.addLayout(row)
-        self.numbers=QtWidgets.QCheckBox('Mostrar numeración de vértices'); layout.addWidget(self.numbers)
-        self.sections=QtWidgets.QCheckBox('Mostrar secciones intermedias'); self.sections.setChecked(True); layout.addWidget(self.sections)
-        reset=QtWidgets.QPushButton('Restablecer giro a 0°'); reset.clicked.connect(lambda:self.angle.setValue(0)); layout.addWidget(reset)
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Torsión suave de sólido')); layout=QtWidgets.QVBoxLayout(self.form)
+        info=QtWidgets.QLabel(_fftr('Prisma recto · %d vértices por base · altura %.4f mm'%(len(ids),h))); info.setWordWrap(True); layout.addWidget(info); self.form.setToolTip(_fftr('Giro alrededor de la normal hacia la cara elegida. Conserva la sección mediante aristas curvas; crea una copia independiente.'))
+        self.angle=MovePanel.spin(-720,720,angle,' °',3,5); row=QtWidgets.QFormLayout(); row.addRow(_fftr('Giro total'),self.angle); layout.addLayout(row)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices')); layout.addWidget(self.numbers)
+        self.sections=QtWidgets.QCheckBox(_fftr('Mostrar secciones intermedias')); self.sections.setChecked(True); layout.addWidget(self.sections)
+        reset=QtWidgets.QPushButton(_fftr('Restablecer giro a 0°')); reset.clicked.connect(lambda:self.angle.setValue(0)); layout.addWidget(reset)
         self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.angle.valueChanged.connect(self.redraw); self.numbers.toggled.connect(self.redraw); self.sections.toggled.connect(self.redraw)
     def getStandardButtons(self):
@@ -58,8 +59,8 @@ class TwistPanel:
             if self.sections.isChecked():
                 for k in range(1,12): self.line(self.overlay,[self.world(bezier_value(curves[i],k/12)) for i in bottom+bottom[:1]],(.25,.8,1.),1)
             if self.numbers.isChecked(): draw_labels(self.overlay,[self.world(p) for p in final],self.ids)
-            self.status.setText('Vista previa: %d caras, %d aristas, %d vértices. Validación CAD completa al aceptar.'%(len(self.loops),3*len(bottom),len(final)))
-        except Exception as exc: self.status.setText(str(exc))
+            self.status.setText(_fftr('Vista previa: %d caras, %d aristas, %d vértices. Validación CAD completa al aceptar.'%(len(self.loops),3*len(bottom),len(final))))
+        except Exception as exc: self.status.setText(_fftr(str(exc)))
     def accept(self):
         try:
             self.angle.interpretText(); a=self.angle.value(); o=self.doc.getObject(self.obj.Name)
@@ -91,7 +92,7 @@ class TwistPanel:
         if common.SESSION is self: common.SESSION=None
 
 class TwistCommand:
-    def GetResources(self): return {'Accel':'J, P','Pixmap':os.path.join(common.ICONS,'solidtwist.svg'),'MenuText':'Torsión suave de sólido 3D','ToolTip':'Gira una cara extrema; prismas rectos y otros sólidos CAD compatibles, incluidos discos unidos por columnas.'}
+    def GetResources(self): return {'Accel':'J, P','Pixmap':os.path.join(common.ICONS,'solidtwist.svg'),'MenuText':_fftr('Torsión suave de sólido 3D'),'ToolTip':_fftr('Gira una cara extrema; prismas rectos y otros sólidos CAD compatibles, incluidos discos unidos por columnas.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

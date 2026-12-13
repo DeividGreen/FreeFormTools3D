@@ -16,7 +16,7 @@ def export_case(path,source,names,values,error,version):
         for key in ('getUKnots','getVKnots','getUMultiplicities','getVMultiplicities'):
             if hasattr(s,key):entry[key]=list(getattr(s,key)())
         faces.append(entry)
-    metadata={'schema':1,'beta':'0.26.23','freecad_version':list(version),
+    metadata={'schema':1,'beta':'0.26.24','freecad_version':list(version),
               'selection':list(names),'mode':mode,'interior_tolerance_mm':tol,
               'crest_limit_deg':crest,'rim_tolerance_mm':rim,'volume_limit_percent':vol,
               'adaptive_rim':bool(values[5]) if mode=='organic' and len(values)>5 else False,

@@ -1,4 +1,5 @@
 """J,T on conforming CAD grids: axial twist and progressive radial taper."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import numpy as np
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -53,23 +54,23 @@ class GeneralModifierPanel:
             if not both and self.depth_neg<1e-7 and self.depth_pos>1e-7:self.axis=-self.axis;self.depth_neg,self.depth_pos=self.depth_pos,self.depth_neg
             if self.full and (both or self.depth_pos>1e-6):raise ValueError('Para torsión total selecciona una cara plana extrema.')
         self.depth=max(self.depth_neg,self.depth_pos,1e-7);self.cache=None
-        self.form=QtWidgets.QWidget();self.form.setWindowTitle('Torsión de columnas' if self.stack else 'Torsión total CAD' if self.full else 'Modificadores CAD — torsión y escala radial');layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Gira y/o escala radialmente una sección con transición suave C2 del campo espacial. El sólido BRep se reconstruye con ajuste adaptativo y validación de tangencias y BOP. Protege automáticamente tapas planas recortadas compatibles. La copia no es paramétrica.');note.setWordWrap(True);layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget();self.form.setWindowTitle(_fftr('Torsión de columnas' if self.stack else 'Torsión total CAD' if self.full else 'Modificadores CAD — torsión y escala radial'));layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Gira y/o escala radialmente una sección con transición suave C2 del campo espacial. El sólido BRep se reconstruye con ajuste adaptativo y validación de tangencias y BOP. Protege automáticamente tapas planas recortadas compatibles. La copia no es paramétrica.'));note.setWordWrap(True);layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         self.axis_label=QtWidgets.QLabel();self.axis_label.setWordWrap(True);layout.addWidget(self.axis_label)
-        self.mode=QtWidgets.QComboBox();self.mode.addItems(['Desde la sección hacia el interior (un lado)','Local a ambos lados de la sección']);self.mode.setCurrentIndex(1 if both else 0)
+        self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Desde la sección hacia el interior (un lado)','Local a ambos lados de la sección']));self.mode.setCurrentIndex(1 if both else 0)
         self.angle=MovePanel.spin(-180,180,0,' °',3,5);self.factor=MovePanel.spin(25,200,100,' %',3,5);self.reach=MovePanel.spin(.001,100,100 if self.full or self.stack else 75,' %',3,5)
         row=QtWidgets.QFormLayout()
-        if not self.full and self.stack is None:row.addRow('Influencia',self.mode)
-        row.addRow('Giro total' if self.full else 'Giro',self.angle)
-        if not self.full and self.stack is None:row.addRow('Escala radial',self.factor)
-        if not self.full:row.addRow('Alcance axial',self.reach)
+        if not self.full and self.stack is None:row.addRow(_fftr('Influencia'),self.mode)
+        row.addRow(_fftr('Giro total' if self.full else 'Giro'),self.angle)
+        if not self.full and self.stack is None:row.addRow(_fftr('Escala radial'),self.factor)
+        if not self.full:row.addRow(_fftr('Alcance axial'),self.reach)
         layout.addLayout(row)
         self.mm=QtWidgets.QLabel();layout.addWidget(self.mm)
         if not self.full and self.stack is None:
-            flip=QtWidgets.QPushButton('Invertir sentido del eje');flip.clicked.connect(self.flip);layout.addWidget(flip)
+            flip=QtWidgets.QPushButton(_fftr('Invertir sentido del eje'));flip.clicked.connect(self.flip);layout.addWidget(flip)
         self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        check=QtWidgets.QPushButton('Calcular y validar CAD');check.clicked.connect(self.check);layout.addWidget(check)
+        check=QtWidgets.QPushButton(_fftr('Calcular y validar CAD'));check.clicked.connect(self.check);layout.addWidget(check)
         for w in (self.angle,self.factor,self.reach):w.valueChanged.connect(self.redraw)
         self.mode.currentIndexChanged.connect(self.redraw)
     def getStandardButtons(self):
@@ -80,14 +81,14 @@ class GeneralModifierPanel:
         self.axis=-self.axis;self.depth_neg,self.depth_pos=self.depth_pos,self.depth_neg;self.redraw()
     def field(self):
         if self.stack is not None:
-            self.mm.setText('Separación entre discos: %.4f mm'%self.stack.depth)
-            self.axis_label.setText('%d columnas · discos rígidos'%len(self.stack.columns))
+            self.mm.setText(_fftr('Separación entre discos: %.4f mm'%self.stack.depth))
+            self.axis_label.setText(_fftr('%d columnas · discos rígidos'%len(self.stack.columns)))
             return self.stack.field(self.angle.value(),100 if self.full else self.reach.value(),self.full)
         both=self.mode.currentIndex()==1;d=max(self.depth_neg,self.depth_pos) if both else self.depth_neg
         if d<=1e-7:raise ValueError('No hay profundidad en el sentido elegido. Invierte el eje.')
         r=d*self.reach.value()/100
-        self.mm.setText('Alcance: %.4f mm (profundidad muestreada %.4f mm)'%(r,d))
-        self.axis_label.setText('Eje (%.3f; %.3f; %.3f)'%tuple(self.axis))
+        self.mm.setText(_fftr('Alcance: %.4f mm (profundidad muestreada %.4f mm)'%(r,d)))
+        self.axis_label.setText(_fftr('Eje (%.3f; %.3f; %.3f)'%tuple(self.axis)))
         return AxialModifier(self.center,self.axis,self.angle.value(),r,self.factor.value()/100,both,linear=self.full)
     def protected_field(self,field):
         if self.stack is not None or self.full or abs(field.angle)<1e-12 and abs(field.factor-1)<1e-12:return field
@@ -109,14 +110,14 @@ class GeneralModifierPanel:
             field=self.protected_field(self.field())
             if self.stack is not None:
                 for ps in self.stack.preview(field):self.line(self.overlay,[vec(tuple(p)) for p in ps],(1.,.78,.13),2)
-                self.status.setText("Vista teórica · discos rígidos; BOP pendiente.");return
+                self.status.setText(_fftr("Vista teórica · discos rígidos; BOP pendiente."));return
             for i,ps in enumerate(self.samples):
                 q=field(ps);changed=np.max(np.linalg.norm(q-ps,axis=1))>1e-7
                 self.line(self.overlay,[vec(tuple(p)) for p in q],(1.,.55,.12) if i in self.selected_edges else (1.,.78,.13) if changed else (.55,.55,.55),3 if i in self.selected_edges else 1)
             self.line(self.overlay,[vec(tuple(self.center-self.axis*self.depth_neg)),vec(tuple(self.center+self.axis*self.depth_pos))],(.25,.8,1.),2)
             for p in field(self.model.points[list(self.ids)]):self.sphere(self.overlay,vec(tuple(p)),max(self.depth*.006,1e-4),(1.,.78,.13))
-            self.status.setText('Vista teórica · %d caras · %d tapas protegidas. Usa Calcular y validar CAD antes de aceptar.'%(len(self.model.faces),len(getattr(field,'masks',[]))))
-        except Exception as exc:self.status.setText(str(exc))
+            self.status.setText(_fftr('Vista teórica · %d caras · %d tapas protegidas. Usa Calcular y validar CAD antes de aceptar.'%(len(self.model.faces),len(getattr(field,'masks',[])))))
+        except Exception as exc:self.status.setText(_fftr(str(exc)))
     def calculate(self):
         for w in (self.angle,self.factor,self.reach):w.interpretText()
         field=self.field();key=(tuple(self.axis),field.angle,field.reach,field.factor,field.both)
@@ -132,10 +133,10 @@ class GeneralModifierPanel:
     def check(self,*args):
         try:
             s,info=self.calculate()
-            if s is self.source:self.status.setText('Sin cambios: no es necesario reconstruir.')
-            elif self.stack is not None:self.status.setText('BOP correcto; %d columnas; error muestreado %.6g mm.'%(len(self.stack.columns),info['error']))
-            else:self.status.setText('BOP correcto; %d caras; error %.6g mm; ángulo máximo %.3f°; %d tapas protegidas.'%(len(s.Faces),info['error'],info['max_angle'],info.get('protected_caps',0)))
-        except Exception as exc:self.status.setText(str(exc));message(exc);report(exc)
+            if s is self.source:self.status.setText(_fftr('Sin cambios: no es necesario reconstruir.'))
+            elif self.stack is not None:self.status.setText(_fftr('BOP correcto; %d columnas; error muestreado %.6g mm.'%(len(self.stack.columns),info['error'])))
+            else:self.status.setText(_fftr('BOP correcto; %d caras; error %.6g mm; ángulo máximo %.3f°; %d tapas protegidas.'%(len(s.Faces),info['error'],info['max_angle'],info.get('protected_caps',0))))
+        except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
         try:
             o=self.doc.getObject(self.obj.Name)

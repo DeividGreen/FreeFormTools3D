@@ -1,4 +1,4 @@
-# FreeForm Tools 3D · BETA 0.26.23
+# FreeForm Tools 3D · BETA 0.26.24
 
 Guía inicial en español. Las herramientas de edición generan geometría CAD/BRep, no mallas. Esta beta es experimental; conserva los archivos originales. Los comandos de polilíneas vinculadas pueden editar su objeto base. Usa Deshacer cuando corresponda.
 

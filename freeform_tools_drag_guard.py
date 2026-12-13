@@ -5,6 +5,7 @@ callback sees it. Observe the actual Qt event before delivery, without
 stealing release/motion events from the host. A drag is a press-and-hold
 interaction; it must never survive a left release or an unpressed move.
 """
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 from PySide import QtCore
 try:
     from PySide import QtWidgets
@@ -28,7 +29,7 @@ class DragGuard(QtCore.QObject):
         # continues to control the transaction. No geometry/recompute here.
         try:
             if not getattr(panel,'snap_feedback',lambda:False)():
-                panel.status.setText('Arrastre finalizado. Usa otro manejador o pulsa Aceptar.')
+                panel.status.setText(_fftr('Arrastre finalizado. Usa otro manejador o pulsa Aceptar.'))
         except Exception:
             pass
         return True

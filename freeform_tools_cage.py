@@ -1,4 +1,5 @@
 """FFD cage editor with temporary Coin controls and shared XYZ manipulators."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os,math,traceback
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -28,30 +29,30 @@ class CagePanel:
         self.controls=[xyz(p) for p in o.CageControls] if self.edit else lattice(self.bounds,self.dims)
         self.original=(self.dims,tuple(self.controls));self.base=lattice(self.bounds,self.dims);offsets(self.base,self.controls)
         self.view=Gui.activeDocument().activeView();self.root=self.view.getSceneGraph();self.overlay=None;self.callbacks=[];self.closed=False;self.loading=False;self.drag=None;self.box_start=None;self.cursor_overlay=None;self.validated_cache=None
-        self.form=QtWidgets.QWidget();self.form.setWindowTitle('Jaula de deformación libre (FFD)');layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Deforma superficies completas con una jaula global XYZ de 2 a 4 nodos por eje. Intenta conservar caras y curvar tapas recortadas mediante FFD directa; si no es compatible, usa la retícula habitual. La compresión de la caja es orientativa: el sólido debe superar BOP. Selecciona nodos o capas y calcula CAD al terminar.');note.setWordWrap(True);layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget();self.form.setWindowTitle(_fftr('Jaula de deformación libre (FFD)'));layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Deforma superficies completas con una jaula global XYZ de 2 a 4 nodos por eje. Intenta conservar caras y curvar tapas recortadas mediante FFD directa; si no es compatible, usa la retícula habitual. La compresión de la caja es orientativa: el sólido debe superar BOP. Selecciona nodos o capas y calcula CAD al terminar.'));note.setWordWrap(True);layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         row=QtWidgets.QHBoxLayout();self.res=[]
         for a,n in zip('XYZ',self.dims):
-            row.addWidget(QtWidgets.QLabel(a));w=QtWidgets.QSpinBox();w.setRange(2,4);w.setValue(n);self.res.append(w);row.addWidget(w)
-        layout.addLayout(row);b=QtWidgets.QPushButton('Restablecer jaula (descarta cambios de esta etapa)');b.clicked.connect(self.reset);layout.addWidget(b)
-        self.mode=QtWidgets.QComboBox();self.mode.addItems(['Mover nodos (flechas XYZ)','Girar grupo (aros XYZ)','Escalar grupo (tiradores XYZ)']);layout.addWidget(self.mode)
+            row.addWidget(QtWidgets.QLabel(_fftr(a)));w=QtWidgets.QSpinBox();w.setRange(2,4);w.setValue(n);self.res.append(w);row.addWidget(w)
+        layout.addLayout(row);b=QtWidgets.QPushButton(_fftr('Restablecer jaula (descarta cambios de esta etapa)'));b.clicked.connect(self.reset);layout.addWidget(b)
+        self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Mover nodos (flechas XYZ)','Girar grupo (aros XYZ)','Escalar grupo (tiradores XYZ)']));layout.addWidget(self.mode)
         self.list=QtWidgets.QListWidget();selection_enum=getattr(QtWidgets.QAbstractItemView,'SelectionMode',QtWidgets.QAbstractItemView);self.list.setSelectionMode(selection_enum.ExtendedSelection);self.list.setMaximumHeight(115);layout.addWidget(self.list)
-        row=QtWidgets.QHBoxLayout();self.layer_axis=QtWidgets.QComboBox();self.layer_axis.addItems(list('XYZ'));row.addWidget(self.layer_axis);self.layer=QtWidgets.QSpinBox();self.layer.setMinimum(1);row.addWidget(self.layer);b=QtWidgets.QPushButton('Seleccionar capa');b.clicked.connect(self.select_layer);row.addWidget(b);layout.addLayout(row)
-        row=QtWidgets.QHBoxLayout();b=QtWidgets.QPushButton('Todos');b.clicked.connect(lambda:self.select(range(len(self.controls))));row.addWidget(b);b=QtWidgets.QPushButton('Ninguno');b.clicked.connect(lambda:self.select([]));row.addWidget(b);layout.addLayout(row)
-        self.box_select=QtWidgets.QCheckBox('Marco rectangular (atraviesa la jaula; se desactiva al soltar)');layout.addWidget(self.box_select);self.box_select.toggled.connect(self.box_mode_changed)
-        self.numbers=QtWidgets.QCheckBox('Numerar nodos');self.numbers.setChecked(True);layout.addWidget(self.numbers)
-        self.preview=QtWidgets.QCheckBox('Mostrar retícula de superficies deformadas');self.preview.setChecked(True);layout.addWidget(self.preview)
-        hint=QtWidgets.QLabel('Clic sobre un nodo para elegirlo; Ctrl+clic para añadir/quitar. También puedes seleccionar varios en la lista. Los nodos son polos de control: el sólido no tiene por qué pasar por ellos. Un nodo interior puede tener poca o ninguna influencia sobre la superficie. Para girar o escalar, selecciona varios nodos.');hint.setWordWrap(True);layout.addWidget(hint)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+hint.text()).strip());hint.hide()
+        row=QtWidgets.QHBoxLayout();self.layer_axis=QtWidgets.QComboBox();self.layer_axis.addItems(_fflist(list('XYZ')));row.addWidget(self.layer_axis);self.layer=QtWidgets.QSpinBox();self.layer.setMinimum(1);row.addWidget(self.layer);b=QtWidgets.QPushButton(_fftr('Seleccionar capa'));b.clicked.connect(self.select_layer);row.addWidget(b);layout.addLayout(row)
+        row=QtWidgets.QHBoxLayout();b=QtWidgets.QPushButton(_fftr('Todos'));b.clicked.connect(lambda:self.select(range(len(self.controls))));row.addWidget(b);b=QtWidgets.QPushButton(_fftr('Ninguno'));b.clicked.connect(lambda:self.select([]));row.addWidget(b);layout.addLayout(row)
+        self.box_select=QtWidgets.QCheckBox(_fftr('Marco rectangular (atraviesa la jaula; se desactiva al soltar)'));layout.addWidget(self.box_select);self.box_select.toggled.connect(self.box_mode_changed)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Numerar nodos'));self.numbers.setChecked(True);layout.addWidget(self.numbers)
+        self.preview=QtWidgets.QCheckBox(_fftr('Mostrar retícula de superficies deformadas'));self.preview.setChecked(True);layout.addWidget(self.preview)
+        hint=QtWidgets.QLabel(_fftr('Clic sobre un nodo para elegirlo; Ctrl+clic para añadir/quitar. También puedes seleccionar varios en la lista. Los nodos son polos de control: el sólido no tiene por qué pasar por ellos. Un nodo interior puede tener poca o ninguna influencia sobre la superficie. Para girar o escalar, selecciona varios nodos.'));hint.setWordWrap(True);layout.addWidget(hint)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+hint.text()).strip()));hint.hide()
         form=QtWidgets.QFormLayout();self.fields=[MovePanel.spin(-1e7,1e7,0.,' mm',4,1.) for _ in range(3)]
-        for a,w in zip('XYZ',self.fields):form.addRow('Incremento '+a,w)
-        layout.addLayout(form);b=QtWidgets.QPushButton('Aplicar transformación numérica al grupo');b.clicked.connect(self.numeric);layout.addWidget(b)
+        for a,w in zip('XYZ',self.fields):form.addRow(_fftr('Incremento '+a),w)
+        layout.addLayout(form);b=QtWidgets.QPushButton(_fftr('Aplicar transformación numérica al grupo'));b.clicked.connect(self.numeric);layout.addWidget(b)
         from freeform_tools_constraints_ui import RestrictionPanel
         self.restrictions=RestrictionPanel(self,self.source,layout,tuple(getattr(o,'CageFixedElements',())) if self.edit else (),float(getattr(o,'CageFixedWidth',0.)) if self.edit else None,reference_only=self.edit)
         self.original_restrictions=(tuple(getattr(o,'CageFixedElements',())),float(getattr(o,'CageFixedWidth',0.)))
         self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        b=QtWidgets.QPushButton('Calcular vista CAD y validar');b.clicked.connect(self.check);layout.addWidget(b)
+        b=QtWidgets.QPushButton(_fftr('Calcular vista CAD y validar'));b.clicked.connect(self.check);layout.addWidget(b)
         self.layer_axis.currentIndexChanged.connect(self.layer_range);self.mode.currentIndexChanged.connect(self.mode_changed);self.numbers.toggled.connect(self.redraw);self.preview.toggled.connect(self.redraw)
         self.populate();self.list.itemSelectionChanged.connect(self.selection_changed)
     def restrictions_changed(self):
@@ -76,7 +77,7 @@ class CagePanel:
         self.loading=True
         try:
             self.list.clear()
-            for i,(a,b,c) in enumerate(indices(self.dims)):self.list.addItem('%d — X%d Y%d Z%d'%(i+1,a+1,b+1,c+1))
+            for i,(a,b,c) in enumerate(indices(self.dims)):self.list.addItem(_fftr('%d — X%d Y%d Z%d'%(i+1,a+1,b+1,c+1)))
             self.ids=[];self.layer_range();self.cache_preview()
         finally:self.loading=False
         self.redraw()
@@ -106,7 +107,7 @@ class CagePanel:
             v=tuple(w.value() for w in self.fields);mode=self.mode.currentIndex();args=({'delta':v},{'angles':v},{'factors':v})[mode]
             self.controls=transform_nodes(self.controls,self.ids,**args);self.drag=None;self.redraw()
             for w in self.fields:w.setValue(1. if mode==2 else 0.)
-        except Exception as e:self.status.setText(str(e));message(e)
+        except Exception as e:self.status.setText(_fftr(str(e)));message(e)
     def redraw(self,*args):
         if self.loading or self.closed or self.overlay is None:return
         self.overlay.removeAllChildren();p=coin.SoPickStyle();p.style.setValue(coin.SoPickStyle.UNPICKABLE);self.overlay.addChild(p);l=coin.SoLightModel();l.model.setValue(coin.SoLightModel.BASE_COLOR);self.overlay.addChild(l)
@@ -135,8 +136,8 @@ class CagePanel:
                             else:
                                 end=self.target+vec(axis)*self.scale;self.line(layer,[self.target,end],col,3);cube(self,layer,end,self.scale*.13,col)
                 finally:self.overlay=original
-            self.status.setText('%d nodos, %d seleccionados. Retícula verde = previsualización; calcula CAD para validar.'%(len(self.controls),len(self.ids)))
-        except Exception as e:self.status.setText(str(e));report(traceback.format_exc())
+            self.status.setText(_fftr('%d nodos, %d seleccionados. Retícula verde = previsualización; calcula CAD para validar.'%(len(self.controls),len(self.ids))))
+        except Exception as e:self.status.setText(_fftr(str(e)));report(traceback.format_exc())
     def ray(self,p):
         a,b=self.view.projectPointToLine(int(p[0]),int(p[1]));return tup(a),tup(b)
     def begin_box(self,p,ctrl):
@@ -176,7 +177,7 @@ class CagePanel:
                     _,i,param=min(hits,key=lambda h:h[0]);self.drag=dict(mode=mode,axis=i,origin=origin,start=param,previous=param,total=0.,size=self.scale,points=list(self.controls),ids=list(self.ids));cb.setHandled();return
             d,i=min((math.dist(p,self.view.getPointOnScreen(vec(q))),i) for i,q in enumerate(self.controls))
             if d<=12:self.select(set(self.ids)^{i} if ctrl else [i]);cb.setHandled()
-        except Exception as e:self.drag=None;self.box_start=None;self.draw_box(None);self.status.setText(str(e));report(traceback.format_exc())
+        except Exception as e:self.drag=None;self.box_start=None;self.draw_box(None);self.status.setText(_fftr(str(e)));report(traceback.format_exc())
     def draw_box(self,p):
         if self.cursor_overlay is None:return
         self.cursor_overlay.removeAllChildren()
@@ -204,7 +205,7 @@ class CagePanel:
                 if param is None:return
                 amount=param-d['start'];v=[0.]*3 if mode==0 else [1.]*3;v[i]=amount if mode==0 else scale_factor(1.,amount,d['size']);args={'delta' if mode==0 else 'factors':tuple(v)}
             self.controls=transform_nodes(d['points'],d['ids'],**args);self.redraw();cb.setHandled()
-        except Exception as e:self.drag=None;self.status.setText(str(e));report(traceback.format_exc())
+        except Exception as e:self.drag=None;self.status.setText(_fftr(str(e)));report(traceback.format_exc())
     def validate_current(self):
         key=(tuple(self.dims),tuple(tuple(p) for p in self.controls),self.restrictions.key())
         if self.validated_cache is None or self.validated_cache[0]!=key:
@@ -216,8 +217,8 @@ class CagePanel:
             for edge in s.Edges:self.line(self.overlay,edge.discretize(Number=33),(1.,.75,.12),2)
             warning=' Aviso: compresión/pliegue del campo en la caja; el sólido resultante supera BOP.' if self.prepared.field_min is not None and self.prepared.field_min<=.02 else ''
             if self.prepared.unverified_edges:warning+=' Tangencia no verificable en %d aristas; BOP correcto.'%self.prepared.unverified_edges
-            self.status.setText('Sólido válido: %d → %d caras; volumen %.5f mm³. BOP correcto. Método: %s.'%(len(self.source.Faces),len(s.Faces),s.Volume,self.prepared.last_method or 'jaula FFD')+warning)
-        except Exception as e:self.status.setText(str(e));message(e);report(traceback.format_exc())
+            self.status.setText(_fftr('Sólido válido: %d → %d caras; volumen %.5f mm³. BOP correcto. Método: %s.'%(len(self.source.Faces),len(s.Faces),s.Volume,self.prepared.last_method or 'jaula FFD')+warning))
+        except Exception as e:self.status.setText(_fftr(str(e)));message(e);report(traceback.format_exc())
     def accept(self):
         try:
             o=self.doc.getObject(self.obj.Name)
@@ -279,7 +280,7 @@ class CagePanel:
 
 
 class CageCommand:
-    def GetResources(self):return {'Accel':'J, K','Pixmap':os.path.join(common.ICONS,'cage.svg'),'MenuText':'Jaula de deformación libre (FFD)','ToolTip':'Deforma superficies CAD compatibles, cilindros y esferas completos mediante una jaula de Bernstein de 2–4 nodos por eje. Selecciona nodos o capas y mueve, gira o escala. J, K'}
+    def GetResources(self):return {'Accel':'J, K','Pixmap':os.path.join(common.ICONS,'cage.svg'),'MenuText':_fftr('Jaula de deformación libre (FFD)'),'ToolTip':_fftr('Deforma superficies CAD compatibles, cilindros y esferas completos mediante una jaula de Bernstein de 2–4 nodos por eje. Selecciona nodos o capas y mueve, gira o escala. J, K')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -289,11 +290,11 @@ class CageCommand:
             if not sels or any(s.Object!=sels[0].Object for s in sels):raise ValueError('Selecciona un único sólido.')
             obj=source_object(sels[0].Object);new=False
             if getattr(getattr(obj,'Proxy',None),'Type',None)==TYPE:
-                dlg=QtWidgets.QMessageBox(Gui.getMainWindow());dlg.setWindowTitle('Jaula FFD existente');dlg.setText('¿Qué deseas hacer con la jaula?')
+                dlg=QtWidgets.QMessageBox(Gui.getMainWindow());dlg.setWindowTitle(_fftr('Jaula FFD existente'));dlg.setText(_fftr('¿Qué deseas hacer con la jaula?'))
                 roles=getattr(QtWidgets.QMessageBox,'ButtonRole',QtWidgets.QMessageBox)
-                fresh=dlg.addButton('Nueva jaula sobre el sólido deformado',roles.AcceptRole)
-                old=dlg.addButton('Editar la jaula anterior',roles.ActionRole)
-                dlg.addButton('Cancelar',roles.RejectRole);dlg.setDefaultButton(fresh)
+                fresh=dlg.addButton(_fftr('Nueva jaula sobre el sólido deformado'),roles.AcceptRole)
+                old=dlg.addButton(_fftr('Editar la jaula anterior'),roles.ActionRole)
+                dlg.addButton(_fftr('Cancelar'),roles.RejectRole);dlg.setDefaultButton(fresh)
                 (getattr(dlg,'exec',None) or dlg.exec_)();chosen=dlg.clickedButton()
                 if chosen not in (fresh,old):return
                 new=chosen==fresh

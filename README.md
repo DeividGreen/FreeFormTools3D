@@ -32,11 +32,11 @@ FreeForm Tools 3D brings direct editing and freeform modeling to FreeCAD while w
 4. Remove or move any older VertexTools3D installation outside `Mod` to avoid shortcut conflicts.
 5. Restart FreeCAD and select **FreeForm Tools 3D**.
 
-Requires FreeCAD with Part, Draft, Qt/PySide, Pivy and NumPy available in its Python environment. Tested by the developer on Windows with FreeCAD 26.3.0; other versions and platforms have not yet been verified. The interface is currently Spanish. English documentation is available.
+Requires FreeCAD with Part, Draft, Qt/PySide, Pivy and NumPy available in its Python environment. Tested by the developer on Windows with FreeCAD 26.3.0; other versions and platforms have not yet been verified. The workbench follows the FreeCAD interface language: Spanish for Spanish, English for other languages. Restart FreeCAD after changing language. Some technical diagnostics may still appear in Spanish.
 
 ## Beta status
 
-Version **0.26.23** — first public beta candidate. Keep backups. Many CAD editing operations create independent copies; some linked curve operations edit their source. Not every BRep topology is supported. Invalid reconstructions are rejected rather than deliberately bypassing BOP checks. See [known limitations](docs/LIMITATIONS.md).
+Version **0.26.24** — first public beta candidate. Keep backups. Many CAD editing operations create independent copies; some linked curve operations edit their source. Not every BRep topology is supported. Invalid reconstructions are rejected rather than deliberately bypassing BOP checks. See [known limitations](docs/LIMITATIONS.md).
 
 ## Feedback and development
 
@@ -45,3 +45,5 @@ Report reproducible issues with FreeCAD version, workbench version, selection, p
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+Translation contributions: [translation guide](docs/TRANSLATIONS.md).

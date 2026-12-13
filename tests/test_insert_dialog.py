@@ -22,7 +22,7 @@ class InsertDialogTests(unittest.TestCase):
         ns = dict(selection=lambda: (edit,'Edge2',SimpleNamespace(Vertexes=[SimpleNamespace(Point=points[2]),SimpleNamespace(Point=points[1])])),
                   QtWidgets=SimpleNamespace(QInputDialog=SimpleNamespace(getDouble=dialog)), Gui=gui, App=Mock(),
                   tup=tuple, insert_node=insert_node, confirm=lambda *args: True, message=message, report=report)
-        exec(compile(ast.Module(body=[method], type_ignores=[]),'insert_command','exec'),ns)
+        exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[method], type_ignores=[]),'insert_command','exec'),ns)
         ns['Activated'](None)
         message.assert_not_called(); report.assert_not_called()
         self.assertEqual(dialog.call_args.args[2], 'Posición (%) desde el nodo 2 hacia el 3:')

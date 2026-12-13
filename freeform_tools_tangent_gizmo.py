@@ -1,4 +1,5 @@
 """Interactive endpoint tangents. The document changes only on acceptance."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import math
 import FreeCAD as App
@@ -34,19 +35,19 @@ class TangentPanel:
         self.lengths=[math.dist(self.points[0],self.points[1]),math.dist(self.points[-2],self.points[-1])]
         self.initial_lengths=self.lengths[:]
         self.edge=self.make_edge(self.points,self.values)
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Manejadores de tangencia 3D')
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Manejadores de tangencia 3D'))
         layout=QtWidgets.QVBoxLayout(self.form)
-        title=QtWidgets.QLabel('<b>Tangencias gráficas · BETA 0.26.23</b>'); layout.addWidget(title)
-        note=QtWidgets.QLabel(('Arrastra los manejadores de dirección. Los puntos de paso permanecen fijos; la longitud del manejador es solo visual.' if self.interpolated else 'Arrastra los polos adyacentes a los extremos. Los extremos no se mueven. La longitud del manejador es la distancia real entre polos.')+' Verde: inicio. Violeta: final. Aceptar aplica; Cancelar descarta.'); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        title=QtWidgets.QLabel(_fftr('<b>Tangencias gráficas · BETA 0.26.24</b>')); layout.addWidget(title)
+        note=QtWidgets.QLabel(_fftr(('Arrastra los manejadores de dirección. Los puntos de paso permanecen fijos; la longitud del manejador es solo visual.' if self.interpolated else 'Arrastra los polos adyacentes a los extremos. Los extremos no se mueven. La longitud del manejador es la distancia real entre polos.')+' Verde: inicio. Violeta: final. Aceptar aplica; Cancelar descarta.')); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         if len(self.points)==3 and not self.interpolated:
-            note=QtWidgets.QLabel('Tres polos: ambos extremos comparten el polo central. Los dos manejadores se mueven juntos.'); note.setWordWrap(True); layout.addWidget(note)
-        self.visible=QtWidgets.QCheckBox('Mostrar manejadores de tangencia'); self.visible.setChecked(True); layout.addWidget(self.visible)
-        self.number_check=QtWidgets.QCheckBox('Mostrar numeración de vértices'); layout.addWidget(self.number_check); self.number_check.toggled.connect(self.redraw)
-        f=QtWidgets.QFormLayout(); self.endpoint=QtWidgets.QComboBox(); self.endpoint.addItems(['Inicial','Final']); f.addRow('Extremo (si coinciden)',self.endpoint)
-        self.constraint=QtWidgets.QComboBox(); self.constraint.addItems(['Plano de pantalla','Eje X global','Eje Y global','Eje Z global']); f.addRow('Arrastre restringido',self.constraint); layout.addLayout(f)
+            note=QtWidgets.QLabel(_fftr('Tres polos: ambos extremos comparten el polo central. Los dos manejadores se mueven juntos.')); note.setWordWrap(True); layout.addWidget(note)
+        self.visible=QtWidgets.QCheckBox(_fftr('Mostrar manejadores de tangencia')); self.visible.setChecked(True); layout.addWidget(self.visible)
+        self.number_check=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices')); layout.addWidget(self.number_check); self.number_check.toggled.connect(self.redraw)
+        f=QtWidgets.QFormLayout(); self.endpoint=QtWidgets.QComboBox(); self.endpoint.addItems(_fflist(['Inicial','Final'])); f.addRow(_fftr('Extremo (si coinciden)'),self.endpoint)
+        self.constraint=QtWidgets.QComboBox(); self.constraint.addItems(_fflist(['Plano de pantalla','Eje X global','Eje Y global','Eje Z global'])); f.addRow(_fftr('Arrastre restringido'),self.constraint); layout.addLayout(f)
         self.details=QtWidgets.QLabel(); self.details.setWordWrap(True); layout.addWidget(self.details)
-        reset=QtWidgets.QPushButton('Restablecer tangencias'); reset.clicked.connect(self.reset); layout.addWidget(reset)
+        reset=QtWidgets.QPushButton(_fftr('Restablecer tangencias')); reset.clicked.connect(self.reset); layout.addWidget(reset)
         self.status=QtWidgets.QLabel(''); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.visible.toggled.connect(self.visibility_changed); self.endpoint.currentIndexChanged.connect(self.redraw); self.constraint.currentIndexChanged.connect(self.constraint_changed)
         self.refresh_details()
@@ -67,7 +68,7 @@ class TangentPanel:
         return [tangent_handle(self.points[0 if i==0 else -1],u,L,bool(i)) for i,(u,L) in enumerate(self.data())]
 
     def refresh_details(self):
-        self.details.setText('\n'.join(f'{name}: ({u[0]:.4f}, {u[1]:.4f}, {u[2]:.4f}) · {L:.4f} mm' for name,(u,L) in zip(('Inicial','Final'),self.data())))
+        self.details.setText(_fftr('\n'.join(f'{name}: ({u[0]:.4f}, {u[1]:.4f}, {u[2]:.4f}) · {L:.4f} mm' for name,(u,L) in zip(('Inicial','Final'),self.data()))))
 
     def activate(self):
         self.overlay=coin.SoSeparator(); self.root.addChild(self.overlay)
@@ -112,7 +113,7 @@ class TangentPanel:
             e=cb.getEvent()
             if e.getButton()!=coin.SoMouseButtonEvent.BUTTON1: return
             if e.getState()==coin.SoButtonEvent.UP:
-                if self.drag is not None: self.drag=None; cb.setHandled(); self.status.setText('Arrastra otro manejador o pulsa Aceptar.')
+                if self.drag is not None: self.drag=None; cb.setHandled(); self.status.setText(_fftr('Arrastra otro manejador o pulsa Aceptar.'))
                 return
             if e.getState()!=coin.SoButtonEvent.DOWN: return
             p=e.getPosition().getValue(); handles=self.handles()
@@ -124,10 +125,10 @@ class TangentPanel:
             handle=handles[i]; a,b=ray(self,p); mode=self.constraint.currentIndex()
             axis=AXES[mode-1] if mode else unit(sub(b,a))
             initial=axis_parameter(handle,axis,a,b) if mode else plane_intersection(a,b,handle,axis)
-            if initial is None: self.status.setText('Eje casi paralelo a la vista. Cambia la vista o la restricción.'); return
+            if initial is None: self.status.setText(_fftr('Eje casi paralelo a la vista. Cambia la vista o la restricción.')); return
             self.endpoint.setCurrentIndex(i); self.drag=(i,handle,mode,axis,initial); cb.setHandled()
-            self.status.setText('Arrastrando tangente '+('inicial' if i==0 else 'final'))
-        except Exception as e: self.drag=None; self.status.setText(str(e)); report(e)
+            self.status.setText(_fftr('Arrastrando tangente '+('inicial' if i==0 else 'final')))
+        except Exception as e: self.drag=None; self.status.setText(_fftr(str(e))); report(e)
 
     def motion(self,cb):
         if self.closed or self.drag is None: return
@@ -146,12 +147,12 @@ class TangentPanel:
                 validate_rounds(self.edit.obj,points); validate_interpolated(self.edit.obj,[vec(q) for q in points])
                 edge=self.make_edge(points,None); self.points=points
             self.edge=edge; self.refresh_details(); self.redraw()
-            self.status.setText('Vista previa válida. Aceptar aplica el cambio.')
-        except Exception as e: self.status.setText(str(e))
+            self.status.setText(_fftr('Vista previa válida. Aceptar aplica el cambio.'))
+        except Exception as e: self.status.setText(_fftr(str(e)))
 
     def reset(self,*args):
         self.drag=None; self.points=self.original[:]; self.values=self.initial_settings; self.lengths=self.initial_lengths[:]
-        self.edge=self.make_edge(self.points,self.values); self.refresh_details(); self.redraw(); self.status.setText('Tangencias restablecidas.')
+        self.edge=self.make_edge(self.points,self.values); self.refresh_details(); self.redraw(); self.status.setText(_fftr('Tangencias restablecidas.'))
 
     def accept(self):
         try:
@@ -197,7 +198,7 @@ class TangentPanel:
         if common.SESSION is self: common.SESSION=None
 
 class TangentGizmoCommand:
-    def GetResources(self): return {'Accel':'J, C','Pixmap':os.path.join(common.ICONS,'tangent_gizmo.svg'),'MenuText':'Manejadores gráficos de tangencia','ToolTip':'Muestra u oculta y edita los manejadores de tangencia de una B-spline.'}
+    def GetResources(self): return {'Accel':'J, C','Pixmap':os.path.join(common.ICONS,'tangent_gizmo.svg'),'MenuText':_fftr('Manejadores gráficos de tangencia'),'ToolTip':_fftr('Muestra u oculta y edita los manejadores de tangencia de una B-spline.')}
     def IsActive(self): return App.ActiveDocument is not None and (common.SESSION is None or isinstance(common.SESSION,TangentPanel))
     def Activated(self):
         if isinstance(common.SESSION,TangentPanel):

@@ -134,7 +134,7 @@ class Integration(unittest.TestCase):
         base=Path(__file__).resolve().parents[1]
         for file,cls in [('freeform_tools_solid_extrude.py','ExtrudePanel'),('freeform_tools_curved_extrude.py','CurvedExtrudePanel')]:
             tree=ast.parse((base/file).read_text()); node=next(n for c in tree.body if isinstance(c,ast.ClassDef) and c.name==cls for n in c.body if isinstance(n,ast.FunctionDef) and n.name=='update_direction')
-            env={}; exec(compile(ast.Module(body=[node],type_ignores=[]),file,'exec'),env)
+            env={}; exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[node],type_ignores=[]),file,'exec'),env)
             f=Mock(); obj=SimpleNamespace(distance=Mock(),factor=f); obj.distance.value.return_value=-5
             env['update_direction'](obj); f.setValue.assert_called_once_with(1.); f.setEnabled.assert_called_with(False)
             obj.distance.value.return_value=5; env['update_direction'](obj); f.setEnabled.assert_called_with(True)

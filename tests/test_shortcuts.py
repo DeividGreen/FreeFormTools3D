@@ -14,7 +14,7 @@ def load(file,name,env):
     tree=ast.parse(p.read_text(encoding='utf-8'))
     cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==name)
     helpers=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='choose_solid_panel'] if name=='SolidCommand' else []
-    exec(compile(ast.Module(body=helpers+[cls],type_ignores=[]),str(p),'exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+helpers+[cls],type_ignores=[]),str(p),'exec'),env)
     return env[name]
 
 class ShortcutTests(unittest.TestCase):

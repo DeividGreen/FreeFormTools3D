@@ -1,4 +1,5 @@
 """GUI commands to draw, link and show control polygons for spatial splines."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -62,12 +63,12 @@ class SplinePanel(CreatePanel):
     def __init__(self,doc):
         self.curve_geometry=None
         super().__init__(doc)
-        self.form.setWindowTitle('Dibujar B-spline 3D')
-        self.label.setText('B-spline 3D')
+        self.form.setWindowTitle(_fftr('Dibujar B-spline 3D'))
+        self.label.setText(_fftr('B-spline 3D'))
         self.degree=QtWidgets.QSpinBox(); self.degree.setRange(2,5); self.degree.setValue(3)
-        form=QtWidgets.QFormLayout(); form.addRow('Grado solicitado',self.degree)
+        form=QtWidgets.QFormLayout(); form.addRow(_fftr('Grado solicitado'),self.degree)
         self.form.layout().insertLayout(2,form)
-        self.degree.setToolTip('Los clics y XYZ definen polos (no puntos de paso). La curva azul se actualiza al añadir polos. Grado efectivo ≤ polos − 1.')
+        self.degree.setToolTip(_fftr('Los clics y XYZ definen polos (no puntos de paso). La curva azul se actualiza al añadir polos. Grado efectivo ≤ polos − 1.'))
         self.degree.valueChanged.connect(self.redraw)
 
     def activate(self):
@@ -96,7 +97,7 @@ class SplinePanel(CreatePanel):
 
 
 class DrawSplineCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline.svg'),'MenuText':'Dibujar B-spline 3D','ToolTip':'Dibuja los polos XYZ de una curva B-spline espacial abierta.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline.svg'),'MenuText':_fftr('Dibujar B-spline 3D'),'ToolTip':_fftr('Dibuja los polos XYZ de una curva B-spline espacial abierta.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -112,14 +113,14 @@ class DrawSplineCommand:
 
 
 class LinkSplineCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline_link.svg'),'MenuText':'B-spline desde polilínea','ToolTip':'Usa los vértices de una polilínea Draft como polos de control vinculados.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline_link.svg'),'MenuText':_fftr('B-spline desde polilínea'),'ToolTip':_fftr('Usa los vértices de una polilínea Draft como polos de control vinculados.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:
             ready(); wire=common.selected_one().Object; common.supported_wire(wire)
             if len(wire.Points)<3: raise ValueError('Selecciona una polilínea de al menos tres vértices.')
             if linked_splines(wire): raise ValueError('Esta polilínea ya controla una B-spline. Selecciona la curva existente.')
-            degree,ok=QtWidgets.QInputDialog.getInt(Gui.getMainWindow(),'B-spline desde polilínea','Grado solicitado (limitado por el número de polos):',3,2,5,1)
+            degree,ok=QtWidgets.QInputDialog.getInt(Gui.getMainWindow(),_fftr('B-spline desde polilínea'),_fftr('Grado solicitado (limitado por el número de polos):'),3,2,5,1)
             if not ok: return
             doc=wire.Document; doc.openTransaction('FreeForm Tools 3D: vincular B-spline')
             try:
@@ -131,7 +132,7 @@ class LinkSplineCommand:
 
 
 class TogglePolesCommand:
-    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline_poles.svg'),'MenuText':'Mostrar / ocultar control de curva','ToolTip':'Selecciona una curva o su polilínea de control para mostrar u ocultar polos o puntos de paso.'}
+    def GetResources(self): return {'Pixmap':os.path.join(common.ICONS,'spline_poles.svg'),'MenuText':_fftr('Mostrar / ocultar control de curva'),'ToolTip':_fftr('Selecciona una curva o su polilínea de control para mostrar u ocultar polos o puntos de paso.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

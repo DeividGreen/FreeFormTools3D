@@ -1,4 +1,5 @@
 """GUI for localized twist. Existing prismatic twist is left unchanged."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os, math, json
 import sys, importlib
 import FreeCAD as App
@@ -22,7 +23,7 @@ def general_modifier_panel():
     for name in required:
         expected=os.path.join(folder,name+'.py')
         if not os.path.isfile(expected):
-            raise ImportError('Instalación incompleta de FreeForm Tools 3D (BETA 0.26.23).\nFalta: '+expected+'\nCierra FreeCAD e instala la carpeta FreeFormTools3D completa del ZIP.')
+            raise ImportError('Instalación incompleta de FreeForm Tools 3D (BETA 0.26.24).\nFalta: '+expected+'\nCierra FreeCAD e instala la carpeta FreeFormTools3D completa del ZIP.')
         loaded=sys.modules.get(name)
         if loaded is not None:
             origin=getattr(loaded,'__file__','') or ''
@@ -62,15 +63,15 @@ class LocalPanel:
         self.points=p; self.loops=f; self.ids=ids; self.initial=(angle,reach,tuple(locked)); self.locked=set(locked); self.editable=is_local(o); self.placement=o.Placement if self.editable else App.Placement()
         self.snapshot_placement=str(o.Placement)
         _,_,self.center,self.axis,self.depth=frame(p,f,ids)
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Torsión suave localizada'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Giro respecto a la normal exterior de la cara, con transición suave según la profundidad axial. Alcance máximo: %.4f mm. Admite caras planas y regladas; las caras con giro variable deben tener cuatro nodos. Crea una copia independiente.'%self.depth); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
-        row=QtWidgets.QFormLayout(); self.angle=MovePanel.spin(-180,180,angle,' °',3,5); self.reach=MovePanel.spin(.001,100,100*reach/self.depth,' %',3,5); row.addRow('Giro total',self.angle); row.addRow('Alcance axial',self.reach); layout.addLayout(row)
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Torsión suave localizada')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Giro respecto a la normal exterior de la cara, con transición suave según la profundidad axial. Alcance máximo: %.4f mm. Admite caras planas y regladas; las caras con giro variable deben tener cuatro nodos. Crea una copia independiente.'%self.depth)); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
+        row=QtWidgets.QFormLayout(); self.angle=MovePanel.spin(-180,180,angle,' °',3,5); self.reach=MovePanel.spin(.001,100,100*reach/self.depth,' %',3,5); row.addRow(_fftr('Giro total'),self.angle); row.addRow(_fftr('Alcance axial'),self.reach); layout.addLayout(row)
         self.mm=QtWidgets.QLabel(); layout.addWidget(self.mm)
-        self.numbers=QtWidgets.QCheckBox('Mostrar numeración de vértices'); layout.addWidget(self.numbers)
-        self.lock_button=QtWidgets.QPushButton('Bloquear vértices (%d)…'%len(self.locked)); layout.addWidget(self.lock_button)
-        self.sections=QtWidgets.QCheckBox('Mostrar isolíneas de influencia'); self.sections.setChecked(True); layout.addWidget(self.sections)
-        reset=QtWidgets.QPushButton('Restablecer giro a 0°'); reset.clicked.connect(lambda:self.angle.setValue(0)); layout.addWidget(reset)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices')); layout.addWidget(self.numbers)
+        self.lock_button=QtWidgets.QPushButton(_fftr('Bloquear vértices (%d)…'%len(self.locked))); layout.addWidget(self.lock_button)
+        self.sections=QtWidgets.QCheckBox(_fftr('Mostrar isolíneas de influencia')); self.sections.setChecked(True); layout.addWidget(self.sections)
+        reset=QtWidgets.QPushButton(_fftr('Restablecer giro a 0°')); reset.clicked.connect(lambda:self.angle.setValue(0)); layout.addWidget(reset)
         self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.angle.valueChanged.connect(self.redraw); self.reach.valueChanged.connect(self.redraw); self.numbers.toggled.connect(self.redraw); self.sections.toggled.connect(self.redraw); self.lock_button.clicked.connect(self.edit_locks)
     def getStandardButtons(self):
@@ -81,18 +82,18 @@ class LocalPanel:
     def reach_mm(self): return self.depth*self.reach.value()/100
     def edit_locks(self,*args):
         self.numbers.setChecked(True)
-        d=QtWidgets.QDialog(self.form); d.setWindowTitle('Bloquear vértices'); layout=QtWidgets.QVBoxLayout(d)
-        note=QtWidgets.QLabel('Los bloqueos limitan la profundidad del giro para dejar fijos esos nodos y todo lo que esté más allá. No se pueden bloquear nodos de la cara ni del semiespacio exterior.'); note.setWordWrap(True); layout.addWidget(note)
-        d.setToolTip((d.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        d=QtWidgets.QDialog(self.form); d.setWindowTitle(_fftr('Bloquear vértices')); layout=QtWidgets.QVBoxLayout(d)
+        note=QtWidgets.QLabel(_fftr('Los bloqueos limitan la profundidad del giro para dejar fijos esos nodos y todo lo que esté más allá. No se pueden bloquear nodos de la cara ni del semiespacio exterior.')); note.setWordWrap(True); layout.addWidget(note)
+        d.setToolTip(_fftr((d.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         scroll=QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); content=QtWidgets.QWidget(); rows=QtWidgets.QVBoxLayout(content); checks={}
         for i,p in enumerate(self.points):
             depth=dot(sub(self.center,p),self.axis); q=self.world(p)
-            c=QtWidgets.QCheckBox('Nodo %d — (%.3f; %.3f; %.3f) — profundidad %.3f mm'%(i+1,q.x,q.y,q.z,depth)); c.setEnabled(depth>1e-7); c.setChecked(i in self.locked); rows.addWidget(c); checks[i]=c
+            c=QtWidgets.QCheckBox(_fftr('Nodo %d — (%.3f; %.3f; %.3f) — profundidad %.3f mm'%(i+1,q.x,q.y,q.z,depth))); c.setEnabled(depth>1e-7); c.setChecked(i in self.locked); rows.addWidget(c); checks[i]=c
         rows.addStretch(); scroll.setWidget(content); layout.addWidget(scroll)
         buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); buttons.accepted.connect(d.accept); buttons.rejected.connect(d.reject); layout.addWidget(buttons); d.resize(530,420)
         run=getattr(d,'exec',None) or d.exec_
         if not run(): return
-        self.locked={i for i,c in checks.items() if c.isChecked() and c.isEnabled()}; self.lock_button.setText('Bloquear vértices (%d)…'%len(self.locked))
+        self.locked={i for i,c in checks.items() if c.isChecked() and c.isEnabled()}; self.lock_button.setText(_fftr('Bloquear vértices (%d)…'%len(self.locked)))
         limit=100*reach_limit(self.points,self.loops,self.ids,self.locked)/self.depth
         # Round down to the spin precision so the locked plane is never crossed.
         allowed=math.floor(limit*1000+1e-9)/1000
@@ -103,7 +104,7 @@ class LocalPanel:
         self.overlay.removeAllChildren(); pick=coin.SoPickStyle(); pick.style.setValue(coin.SoPickStyle.UNPICKABLE); self.overlay.addChild(pick)
         light=coin.SoLightModel(); light.model.setValue(coin.SoLightModel.BASE_COLOR); self.overlay.addChild(light)
         try:
-            a=self.angle.value(); r=self.reach_mm(); limit=reach_limit(self.points,self.loops,self.ids,self.locked); self.mm.setText('Profundidad: %.4f mm · máximo por bloqueos: %.4f mm'%(r,limit))
+            a=self.angle.value(); r=self.reach_mm(); limit=reach_limit(self.points,self.loops,self.ids,self.locked); self.mm.setText(_fftr('Profundidad: %.4f mm · máximo por bloqueos: %.4f mm'%(r,limit)))
             if r>limit+1e-8: raise ValueError('Reduce el alcance para respetar los vértices bloqueados.')
             final,lines,n=edge_samples(self.points,self.loops,self.ids,a,r)
             for i,j,ps in lines:
@@ -119,8 +120,8 @@ class LocalPanel:
                             self.line(self.overlay,[self.world(mapping(bilinear_value(poles,k/24,t) if swap else bilinear_value(poles,t,k/24),c,axis,r,ar)[0]) for k in range(25)],(.25,.65,.9),1)
             for i in self.locked: self.sphere(self.overlay,self.world(final[i]),max(self.depth*.012,1e-5),(.65,.65,.65))
             if self.numbers.isChecked(): draw_labels(self.overlay,[self.world(p) for p in final],self.ids)
-            self.status.setText('Vista teórica: %d caras; %d nodos; resolución %d tramos por dirección. Reconstrucción CAD y BOP al aceptar.'%(len(self.loops),len(final),n))
-        except Exception as exc: self.status.setText(str(exc))
+            self.status.setText(_fftr('Vista teórica: %d caras; %d nodos; resolución %d tramos por dirección. Reconstrucción CAD y BOP al aceptar.'%(len(self.loops),len(final),n)))
+        except Exception as exc: self.status.setText(_fftr(str(exc)))
     def accept(self):
         try:
             self.angle.interpretText(); self.reach.interpretText(); a=self.angle.value(); r=self.reach_mm(); o=self.doc.getObject(self.obj.Name)
@@ -156,7 +157,7 @@ class LocalPanel:
 
 
 class LocalCommand:
-    def GetResources(self): return {'Accel':'J, T','Pixmap':os.path.join(common.ICONS,'solidlocaltwist.svg'),'MenuText':'Torsión suave localizada','ToolTip':'Torsión localizada; en retículas UV, giro y escala radial de una sección plana.'}
+    def GetResources(self): return {'Accel':'J, T','Pixmap':os.path.join(common.ICONS,'solidlocaltwist.svg'),'MenuText':_fftr('Torsión suave localizada'),'ToolTip':_fftr('Torsión localizada; en retículas UV, giro y escala radial de una sección plana.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

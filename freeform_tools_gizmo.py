@@ -1,4 +1,5 @@
 """Coin viewport drawing and mouse dispatch for rotation and scaling."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import math
 from pivy import coin
 from freeform_tools_gizmo_math import euler_axis,ring_points,ring_hit,radial,signed_increment,scale_factor,snap
@@ -34,7 +35,7 @@ def mouse(panel,cb):
     if e.getButton()!=coin.SoMouseButtonEvent.BUTTON1: return
     if e.getState()==coin.SoButtonEvent.UP:
         if panel.drag is not None:
-            panel.drag=None; cb.setHandled(); panel.status.setText('Arrastra otro manejador o pulsa Aceptar.')
+            panel.drag=None; cb.setHandled(); panel.status.setText(_fftr('Arrastra otro manejador o pulsa Aceptar.'))
         return
     if e.getState()!=coin.SoButtonEvent.DOWN: return
     p=e.getPosition().getValue(); mode=panel.tabs.currentIndex(); origin=tup(panel.target); a,b=ray(panel,p)
@@ -55,7 +56,7 @@ def mouse(panel,cb):
     if not hits: return
     _,i,axis,start=min(hits,key=lambda h:h[0])
     panel.drag={'mode':mode,'i':i,'axis':axis,'origin':origin,'previous':start,'total':0.,'initial':(panel.angles if mode==1 else panel.factors)[i],'length':panel.scale}
-    cb.setHandled(); panel.status.setText(('Girando ' if mode==1 else 'Escalando ')+'XYZ'[i])
+    cb.setHandled(); panel.status.setText(_fftr(('Girando ' if mode==1 else 'Escalando ')+'XYZ'[i]))
 
 
 def motion(panel,cb):

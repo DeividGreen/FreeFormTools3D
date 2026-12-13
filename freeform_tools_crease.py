@@ -1,4 +1,5 @@
 """FreeCAD task panel for selective constant- and variable-radius CAD crease blends."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -32,15 +33,15 @@ class CreasePanel(LocalPanel):
         initial=max(.00001,min(5.,self.source.BoundBox.DiagonalLength*.025))
         self.radius=MovePanel.spin(.00001,1e6,initial,' mm',5,.1)
         self.threshold=MovePanel.spin(.1,90.,5.,' °',2,1.)
-        self.mode=QtWidgets.QComboBox();self.mode.addItems(['Radio constante','Radio variable (dos extremos)']);row.addRow('Modo',self.mode)
+        self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Radio constante','Radio variable (dos extremos)']));row.addRow(_fftr('Modo'),self.mode)
         self.end_radius=MovePanel.spin(.00001,1e6,max(.00001,initial*.5),' mm',5,.1)
-        row.addRow('Radio / radio inicial',self.radius);row.addRow('Radio final (variable)',self.end_radius)
-        row.addRow('Umbral entre planos tangentes',self.threshold);layout.addLayout(row)
-        self.swap=QtWidgets.QPushButton('Intercambiar radios de los extremos');layout.addWidget(self.swap);self.swap.clicked.connect(self.swap_radii)
-        self.adaptive=QtWidgets.QCheckBox('Probar radios menores si falla (hasta 12,5 %)');layout.addWidget(self.adaptive)
-        self.extended=QtWidgets.QCheckBox('Búsqueda extendida (hasta 1,5625 %; más lenta)');layout.addWidget(self.extended)
-        self.rebalance=QtWidgets.QCheckBox('Reajustar extremo menor (puede aumentarlo)');layout.addWidget(self.rebalance)
-        self.rebalance.setToolTip('Opcional: si falla el radio variable, prueba elevar el extremo menor al 5 o 10 % del mayor, sin cambiar este último en ese intento. Se muestran los dos radios reales antes de aceptar.')
+        row.addRow(_fftr('Radio / radio inicial'),self.radius);row.addRow(_fftr('Radio final (variable)'),self.end_radius)
+        row.addRow(_fftr('Umbral entre planos tangentes'),self.threshold);layout.addLayout(row)
+        self.swap=QtWidgets.QPushButton(_fftr('Intercambiar radios de los extremos'));layout.addWidget(self.swap);self.swap.clicked.connect(self.swap_radii)
+        self.adaptive=QtWidgets.QCheckBox(_fftr('Probar radios menores si falla (hasta 12,5 %)'));layout.addWidget(self.adaptive)
+        self.extended=QtWidgets.QCheckBox(_fftr('Búsqueda extendida (hasta 1,5625 %; más lenta)'));layout.addWidget(self.extended)
+        self.rebalance=QtWidgets.QCheckBox(_fftr('Reajustar extremo menor (puede aumentarlo)'));layout.addWidget(self.rebalance)
+        self.rebalance.setToolTip(_fftr('Opcional: si falla el radio variable, prueba elevar el extremo menor al 5 o 10 % del mayor, sin cambiar este último en ese intento. Se muestran los dos radios reales antes de aceptar.'))
         self.rebalance.toggled.connect(self.redraw)
         self.fields=[self.radius,self.end_radius,self.threshold];self.finish(layout)
         self.mode.currentIndexChanged.connect(self.change_mode);self.adaptive.toggled.connect(self.change_mode);self.extended.toggled.connect(self.redraw)
@@ -68,8 +69,8 @@ class CreasePanel(LocalPanel):
                 variable_edge(self.cad,self.source,[i for i,_ in selected])
                 text+=' Los radios inicial y final siguen el orden del contorno del núcleo CAD; intercámbialos si la vista validada tiene el sentido opuesto.'
                 if min(self.radius.value(),self.end_radius.value())<.01*max(self.radius.value(),self.end_radius.value()):text+=' Atención: un extremo casi nulo puede causar microaristas; reducir ambos radios no siempre ayuda.'
-            self.status.setText(text)
-        except Exception as exc:self.status.setText(str(exc))
+            self.status.setText(_fftr(text))
+        except Exception as exc:self.status.setText(_fftr(str(exc)))
     def calculate(self):
         s,self.info=blend(self.cad,self.source,self.names,*self.values());return s
     def check(self):
@@ -81,8 +82,8 @@ class CreasePanel(LocalPanel):
             if i['end_radius'] is None:rad='radio solicitado %.6g mm; radio aplicado %.6g mm'%(i['requested_radius'],i['radius'])
             else:rad='radios solicitados %.6g → %.6g mm; radios aplicados %.6g → %.6g mm'%(i['requested_radius'],i['requested_end_radius'],i['radius'],i['end_radius'])
             if i.get('rebalanced'):rad+=' (extremo menor reajustado con autorización)'
-            self.status.setText('BOP correcto; %s; %d intentos. Caras: %d → %d. Cian: resultado CAD.'%(rad,i['attempts'],i['faces_before'],i['faces_after']))
-        except Exception as exc:self.status.setText(str(exc));message(exc);report(exc)
+            self.status.setText(_fftr('BOP correcto; %s; %d intentos. Caras: %d → %d. Cian: resultado CAD.'%(rad,i['attempts'],i['faces_before'],i['faces_after'])))
+        except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
         # In adaptive mode require the user to see and accept the actual radius.
         try:
@@ -106,7 +107,7 @@ class CreasePanel(LocalPanel):
         out.addProperty('App::PropertyBool','FFT3DUVEditable','FreeForm Tools 3D').FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
 
 class CreaseCommand:
-    def GetResources(self):return {'Accel':'J, Q','Pixmap':os.path.join(common.ICONS,'crease.svg'),'MenuText':'Suavizar crestas de sólido CAD','ToolTip':'Redondeo tangencial constante o variable de aristas rectas o curvas. Selecciona aristas o caras. J, Q.'}
+    def GetResources(self):return {'Accel':'J, Q','Pixmap':os.path.join(common.ICONS,'crease.svg'),'MenuText':_fftr('Suavizar crestas de sólido CAD'),'ToolTip':_fftr('Redondeo tangencial constante o variable de aristas rectas o curvas. Selecciona aristas o caras. J, Q.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         p=None

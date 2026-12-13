@@ -20,12 +20,14 @@ Complemento experimental de modelado directo sobre geometría BRep, sin converti
 
 En la consola Python de FreeCAD, ejecuta `print(App.getUserAppDataDir())`. Cierra FreeCAD, extrae el ZIP y coloca la carpeta `FreeFormTools3D` dentro de `Mod`. Debe quedar `Mod/FreeFormTools3D/InitGui.py`. Retira la antigua carpeta `VertexTools3D` de `Mod`. Reinicia FreeCAD y elige FreeForm Tools 3D.
 
-Requiere Part, Draft, Qt/PySide, Pivy y NumPy en el entorno Python de FreeCAD. Probado por el desarrollador en Windows con FreeCAD 26.3.0; otras versiones y plataformas pendientes de validación. Interfaz actualmente en español.
+Requiere Part, Draft, Qt/PySide, Pivy y NumPy en el entorno Python de FreeCAD. Probado por el desarrollador en Windows con FreeCAD 26.3.0; otras versiones y plataformas pendientes de validación. Interfaz en español o inglés según el idioma de FreeCAD; reinicia FreeCAD al cambiarlo. Algunos diagnósticos técnicos aún pueden aparecer en español.
 
 ## Estado y limitaciones
 
-Versión **0.26.23**, candidata a primera beta pública. No todas las geometrías son compatibles. Guarda copias de seguridad. Las operaciones CAD suelen crear copias independientes; ciertas operaciones de trayectorias vinculadas pueden editar el objeto base. Consulta la guía para requisitos y límites de cada herramienta.
+Versión **0.26.24**, candidata a primera beta pública. No todas las geometrías son compatibles. Guarda copias de seguridad. Las operaciones CAD suelen crear copias independientes; ciertas operaciones de trayectorias vinculadas pueden editar el objeto base. Consulta la guía para requisitos y límites de cada herramienta.
 
 Comunica errores indicando versiones, comando, selección, pasos, parámetros y salida de Vista de informe, junto con un FCStd de ejemplo que se pueda compartir. El motor generalista y el modificador Bend son objetivos futuros.
 
 Licencia MIT: [LICENSE](LICENSE).
+
+Para contribuir a las traducciones: [guía de traducciones](docs/TRANSLATIONS.md).

@@ -1,6 +1,7 @@
 """Explicit independent BRep copy from an ordinary placed document object.
 Never change the assembly, its source objects, or their visibility.
 """
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import FreeCAD as App
 import FreeCADGui as Gui
 import freeform_tools_commands as common
@@ -24,8 +25,8 @@ def world_shape(obj):
 
 class StandaloneCommand:
     def GetResources(self):
-        return {'Pixmap':common.ICONS+'/standalone.svg','MenuText':'Copia CAD independiente (coordenadas globales)',
-                'ToolTip':'Copia un sólido o superficie individual fuera de su contenedor; conserva la posición global y no modifica el original.'}
+        return {'Pixmap':common.ICONS+'/standalone.svg','MenuText':_fftr('Copia CAD independiente (coordenadas globales)'),
+                'ToolTip':_fftr('Copia un sólido o superficie individual fuera de su contenedor; conserva la posición global y no modifica el original.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         try:

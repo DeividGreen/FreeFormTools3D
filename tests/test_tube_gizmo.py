@@ -69,7 +69,7 @@ class TubeEvents(unittest.TestCase):
         p=Path(__file__).resolve().parents[1]/'freeform_tools_tube_gizmo.py'
         cls=next(n for n in ast.parse(p.read_text()).body if isinstance(n,ast.ClassDef))
         env=dict(math=math,MovePanel=Mock(),AXES=AXES,radial=radial,signed_increment=signed_increment,scale_factor=scale_factor,axis_parameter=axis_parameter,transform_row=transform_row,report=Mock())
-        exec(compile(ast.Module(body=[cls],type_ignores=[]),str(p),'exec'),env)
+        exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[cls],type_ignores=[]),str(p),'exec'),env)
         return env['TubeGizmo']
     def test_motion_moves_from_start_not_incremental(self):
         C=self.load_gizmo();p=C();p.closed=False;p.drag=dict(mode=0,axis=0,origin=(0,0,30),row=straight[1],start=0.,size=10.);p.ray=Mock(side_effect=[((3,0,0),(3,0,60)),((4,0,0),(4,0,60))]);p.current=Mock(return_value=straight[1]);p.write_row=Mock();p.snapshot=Mock(return_value=straight);p.redraw=Mock();cb=Mock()

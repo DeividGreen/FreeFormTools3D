@@ -1,4 +1,5 @@
 """Fallback editor for a planar end on a general BRep solid."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import FreeCAD as App
 import FreeCADGui as Gui
 from pivy import coin
@@ -14,12 +15,12 @@ class LocalPanel(CurvedExtrudePanel):
     def setup(self,o,name,title,note):
         self.obj=o; self.doc=o.Document; self.name=name; self.source=checked_shape(o)
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(title); layout=QtWidgets.QVBoxLayout(self.form)
-        self.form.setToolTip(note)
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr(title)); layout=QtWidgets.QVBoxLayout(self.form)
+        self.form.setToolTip(_fftr(note))
         return layout
     def finish(self,layout):
         self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        b=QtWidgets.QPushButton('Calcular vista CAD y validar');b.clicked.connect(self.check);layout.addWidget(b)
+        b=QtWidgets.QPushButton(_fftr('Calcular vista CAD y validar'));b.clicked.connect(self.check);layout.addWidget(b)
         self.cache=None
     def draw_wire(self,layer,w,c,width):
         for e in w.Edges:self.line(layer,e.discretize(Number=65),c,width)
@@ -32,15 +33,15 @@ class LocalPanel(CurvedExtrudePanel):
         try:
             self.draw_wire(layer,self.face.OuterWire,(.25,.85,.95),2)
             self.draw_wire(layer,self.target(),(1.,.72,.13),3)
-            self.status.setText(self.description())
-        except Exception as exc:self.status.setText(str(exc))
+            self.status.setText(_fftr(self.description()))
+        except Exception as exc:self.status.setText(_fftr(str(exc)))
     def check(self):
         try:
             for w in self.fields:w.interpretText()
             self.redraw();s=self.calculate();self.cache=(self.values(),s)
             for e in s.Edges:self.line(self.overlay,e.discretize(Number=41),(1.,.72,.13),2)
-            self.status.setText('BRep válido; %d caras; volumen %.6g mm³. Vista alámbrica.'%(len(s.Faces),s.Volume))
-        except Exception as exc:self.status.setText(str(exc));message(exc);report(exc)
+            self.status.setText(_fftr('BRep válido; %d caras; volumen %.6g mm³. Vista alámbrica.'%(len(s.Faces),s.Volume)))
+        except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
         try:
             for w in self.fields:w.interpretText()
@@ -63,13 +64,13 @@ class CapPanel(LocalPanel):
     def __init__(self,o,name,mode):
         layout=self.setup(o,name,'Editar extremo de sólido CAD','Edición local de una tapa plana extrema. Se conserva la región fuera del alcance. Se intenta un loft de cinco secciones reales; si falla, se prueban alternativas (transformación afín en desplazamientos, o loft de 7/3 secciones). La alternativa afín puede generar un cambio de tangencia en la unión. Crea una copia independiente.')
         self.face,self.center,self.axis,self.sign,self.bounds=cap_axis(CAD(),self.source,int(name[4:])-1)
-        row=QtWidgets.QFormLayout();self.reach=MovePanel.spin(1.,95.,35.,' %',2,5.);row.addRow('Alcance desde el extremo',self.reach)
+        row=QtWidgets.QFormLayout();self.reach=MovePanel.spin(1.,95.,35.,' %',2,5.);row.addRow(_fftr('Alcance desde el extremo'),self.reach)
         self.shift=[MovePanel.spin(-1e5,1e5,0.,' mm',4,1.) for _ in range(3)]
         self.rotation=[MovePanel.spin(-90.,90.,0.,' °',3,5.) for _ in range(3)]
         self.scale=MovePanel.spin(.1,5.,1.,' ×',4,.1)
-        for a,w in zip('XYZ',self.shift):row.addRow('Desplazar '+a,w)
-        for a,w in zip('XYZ',self.rotation):row.addRow('Girar '+a,w)
-        row.addRow('Escala uniforme de tapa',self.scale);layout.addLayout(row)
+        for a,w in zip('XYZ',self.shift):row.addRow(_fftr('Desplazar '+a),w)
+        for a,w in zip('XYZ',self.rotation):row.addRow(_fftr('Girar '+a),w)
+        row.addRow(_fftr('Escala uniforme de tapa'),self.scale);layout.addLayout(row)
         self.fields=[self.reach]+self.shift+self.rotation+[self.scale];self.finish(layout)
         for w in self.fields:w.valueChanged.connect(self.redraw)
         (self.shift[0],self.rotation[0],self.scale)[min(2,max(0,mode))].setFocus()
@@ -85,10 +86,10 @@ class ScaledInsetPanel(LocalPanel):
     def __init__(self,o,name):
         layout=self.setup(o,name,'Inset de contorno curvo','Elige margen interior constante en mm (desfase de contorno) o escala uniforme respecto al centroide. En caras cóncavas el escalado puede invadir el exterior. Se comprueba la contención antes de dibujar el contorno. Solo caras planas con un contorno, sin agujeros.')
         self.face=self.source.getElement(name);self.center,_,_=InsetCAD().cap_data(self.face);InsetCAD().simple_cap(self.face)
-        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(['Margen interior (mm)','Escala uniforme']);row.addRow('Modo',self.mode)
-        self.scale=MovePanel.spin(.001,.999,.75,' ×',4,.05);row.addRow('Escala del contorno interior',self.scale)
+        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Margen interior (mm)','Escala uniforme']));row.addRow(_fftr('Modo'),self.mode)
+        self.scale=MovePanel.spin(.001,.999,.75,' ×',4,.05);row.addRow(_fftr('Escala del contorno interior'),self.scale)
         initial=max(.00001,.2*self.face.Area/max(1e-8,self.face.OuterWire.Length))
-        self.margin=MovePanel.spin(.00001,1e8,initial,' mm',5,.1);row.addRow('Margen interior',self.margin);layout.addLayout(row)
+        self.margin=MovePanel.spin(.00001,1e8,initial,' mm',5,.1);row.addRow(_fftr('Margen interior'),self.margin);layout.addLayout(row)
         # Preserve the familiar scale default when its preview is contained.
         try:InsetCAD().inset_faces(self.face,InsetCAD().transform_wire(self.face,self.center,(0,0,0),(0,0,0),.75));self.mode.setCurrentIndex(1)
         except Exception:self.mode.setCurrentIndex(0)

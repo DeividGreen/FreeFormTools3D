@@ -1,4 +1,5 @@
 """Local face extrusion with an editable ring, without a boolean union/refine."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os, math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -17,12 +18,12 @@ class ExtrudePanel:
         self.obj=o; self.doc=o.Document; self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
         self.ids=ids; self.base=base; self.initial_loops=loops; self.points=world
         self.allow_ruled=bool(is_editable(o) and reconstruction_mode(o)==MODES[1]); self.loops,_=check_extrude_source(world,loops,ids,self.allow_ruled)
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Extruir cara de sólido 3D'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Extrusión de una cara plana según su normal. Distancia negativa: vaciado ciego de sección constante, sin alcanzar otras caras. Crea una copia editable independiente y conserva el anillo original. La cara seleccionada debe ser plana y convexa; las demás pueden ser regladas en sólidos de nuestro editor.'); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Extruir cara de sólido 3D')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Extrusión de una cara plana según su normal. Distancia negativa: vaciado ciego de sección constante, sin alcanzar otras caras. Crea una copia editable independiente y conserva el anillo original. La cara seleccionada debe ser plana y convexa; las demás pueden ser regladas en sólidos de nuestro editor.')); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         row=QtWidgets.QFormLayout(); self.distance=MovePanel.spin(-1e8,1e8,10.,' mm',5,1.); self.factor=MovePanel.spin(.001,1000.,1.,' ×',4,.1)
-        row.addRow('Distancia (+ / −)',self.distance); row.addRow('Escala de la cara nueva',self.factor); layout.addLayout(row)
-        self.numbers=QtWidgets.QCheckBox('Mostrar numeración de vértices'); layout.addWidget(self.numbers)
+        row.addRow(_fftr('Distancia (+ / −)'),self.distance); row.addRow(_fftr('Escala de la cara nueva'),self.factor); layout.addLayout(row)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Mostrar numeración de vértices')); layout.addWidget(self.numbers)
         self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.distance.valueChanged.connect(self.update_direction); self.distance.valueChanged.connect(self.redraw); self.factor.valueChanged.connect(self.redraw); self.numbers.toggled.connect(self.redraw)
     def getStandardButtons(self):
@@ -47,14 +48,14 @@ class ExtrudePanel:
                 for i,j in edges(loop):
                     self.line(layer,[vec(self.points[i])+d,vec(self.points[j])+d],(1.,.55,.12),3)
                     self.line(layer,[vec(self.points[i]),vec(self.points[i])+d],(.25,.85,.95),2)
-                self.status.setText('Vaciado ciego: %.5g mm de profundidad. Vista alámbrica; validación CAD al aceptar.'%(-self.distance.value())); return
+                self.status.setText(_fftr('Vaciado ciego: %.5g mm de profundidad. Vista alámbrica; validación CAD al aceptar.'%(-self.distance.value()))); return
             p,f,new=self.calculate(); pairs={tuple(sorted(e)) for loop in f for e in edges(loop)}; ring=set(self.ids); cap=set(new)
             for i,j in sorted(pairs):
                 c=(.25,.8,1.) if i in ring and j in ring else (1.,.55,.12) if i in cap and j in cap else (1.,.78,.13)
                 self.line(self.overlay,[vec(p[i]),vec(p[j])],c,3 if i in cap and j in cap else 2)
             if self.numbers.isChecked(): draw_labels(self.overlay,[vec(x) for x in p],new)
-            self.status.setText('Vista alámbrica: %d caras, %d aristas, %d vértices. Volumen: %.4f mm³. La validación CAD completa se realiza al aceptar.'%(len(f),len(pairs),len(p),editable_volume(p,f)))
-        except Exception as exc: self.status.setText(str(exc))
+            self.status.setText(_fftr('Vista alámbrica: %d caras, %d aristas, %d vértices. Volumen: %.4f mm³. La validación CAD completa se realiza al aceptar.'%(len(f),len(pairs),len(p),editable_volume(p,f))))
+        except Exception as exc: self.status.setText(_fftr(str(exc)))
     def accept(self):
         try:
             self.distance.interpretText(); self.factor.interpretText(); o=self.doc.getObject(self.obj.Name)
@@ -98,7 +99,7 @@ class ExtrudePanel:
 
 class ExtrudeCommand:
     def GetResources(self):
-        return {'Accel':'J, E','Pixmap':os.path.join(common.ICONS,'solidextrude.svg'),'MenuText':'Extruir cara de sólido 3D','ToolTip':'Extruye una cara plana (distancia negativa: vaciado ciego de sección constante), conservando el anillo de vértices original. Admite caras planas perforadas y parches curvos UV compatibles (experimental, dirección normal central). En tubos abre el editor para prolongar un extremo.'}
+        return {'Accel':'J, E','Pixmap':os.path.join(common.ICONS,'solidextrude.svg'),'MenuText':_fftr('Extruir cara de sólido 3D'),'ToolTip':_fftr('Extruye una cara plana (distancia negativa: vaciado ciego de sección constante), conservando el anillo de vértices original. Admite caras planas perforadas y parches curvos UV compatibles (experimental, dirección normal central). En tubos abre el editor para prolongar un extremo.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

@@ -19,7 +19,7 @@ class SnapMath(unittest.TestCase):
         self.assertEqual(p,(0,2,0));self.assertIsNone(coincident_pair([p,(0,2,3)]))
         self.assertEqual(coincident_pair([p,(0,2,0)]),(0,1));self.assertIn('1 y 2',coincidence_message((0,1)))
     def test_click_wires_reference_and_alignment(self):
-        t=ast.parse((ROOT/'freeform_tools_commands.py').read_text());c=next(n for n in t.body if isinstance(n,ast.ClassDef) and n.name=='MovePanel');m=next(n for n in c.body if isinstance(n,ast.FunctionDef) and n.name=='choose_snap_reference');env={'vec':lambda q:q};exec(compile(ast.Module(body=[m],type_ignores=[]),'pick','exec'),env)
+        t=ast.parse((ROOT/'freeform_tools_commands.py').read_text());c=next(n for n in t.body if isinstance(n,ast.ClassDef) and n.name=='MovePanel');m=next(n for n in c.body if isinstance(n,ast.FunctionDef) and n.name=='choose_snap_reference');env={'vec':lambda q:q};exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[m],type_ignores=[]),'pick','exec'),env)
         p=NS(snap_references=lambda:[(3,(10,15,0))],view=NS(getPointOnScreen=lambda q:q[:2]),snap_reference=Mock(),snap_pick=Mock(),align_vertex=Mock(),status=Mock());p.snap_reference.findData.return_value=2
         self.assertTrue(env['choose_snap_reference'](p,(10,15)));p.snap_reference.findData.assert_called_once_with(3);p.snap_reference.setCurrentIndex.assert_called_once_with(2);p.snap_pick.setChecked.assert_called_once_with(False);p.align_vertex.assert_called_once()
         p.align_vertex.reset_mock();self.assertFalse(env['choose_snap_reference'](p,(90,90)));p.align_vertex.assert_not_called()
@@ -30,7 +30,7 @@ class QtCapture(unittest.TestCase):
     def setUp(self):
         self.app=Mock();self.doc=object();self.p=NS(doc=self.doc,closed=False,snap_pick=Mock(),view=NS(getCursorPos=lambda:(12,14)),choose_snap_reference=Mock())
         self.p.snap_pick.isChecked.return_value=True
-        tree=ast.parse((ROOT/'freeform_tools_snap_input.py').read_text());env={'App':NS(ActiveDocument=self.doc),'QtCore':Q,'QtGui':NS(QCursor=NS(pos=lambda:None)),'is_viewport':lambda w:w=='view','report':Mock()};exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,ast.ClassDef)],type_ignores=[]),'snap_input','exec'),env);self.guard=env['SnapInput'](self.p,self.app);self.app.widgetAt.return_value='view'
+        tree=ast.parse((ROOT/'freeform_tools_snap_input.py').read_text());env={'App':NS(ActiveDocument=self.doc),'QtCore':Q,'QtGui':NS(QCursor=NS(pos=lambda:None)),'is_viewport':lambda w:w=='view','report':Mock()};exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[n for n in tree.body if isinstance(n,ast.ClassDef)],type_ignores=[]),'snap_input','exec'),env);self.guard=env['SnapInput'](self.p,self.app);self.app.widgetAt.return_value='view'
     def event(self,kind,button=1,key=0):
         return self.guard.eventFilter('view',NS(type=lambda:kind,button=lambda:button,key=lambda:key,buttons=lambda:1))
     def test_consumes_click_and_release(self):

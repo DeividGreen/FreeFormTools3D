@@ -1,4 +1,5 @@
 """Native FreeCAD dropdown groups; original commands/accelerators unchanged."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCADGui as Gui
 from freeform_tools_commands import ICONS
@@ -17,7 +18,7 @@ class CommandGroup:
     def __init__(self,title,icon,commands):self.title=title;self.icon=icon;self.commands=commands
     def GetCommands(self):return self.commands
     def GetDefaultCommand(self):return 0
-    def GetResources(self):return {'MenuText':self.title,'ToolTip':self.title,'Pixmap':os.path.join(ICONS,self.icon),'DropDownMenu':True,'Exclusive':False}
+    def GetResources(self):return {'MenuText':_fftr(self.title),'ToolTip':_fftr(self.title),'Pixmap':os.path.join(ICONS,self.icon),'DropDownMenu':True,'Exclusive':False}
     def IsActive(self):
         import FreeCAD as App
         import freeform_tools_commands as common

@@ -1,4 +1,5 @@
 """Numeric tangent editor with a temporary Coin3D preview, no model mutation until OK."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import FreeCADGui as Gui
 from pivy import coin
 from freeform_tools_commands import QtWidgets, vec, tup, MovePanel, report
@@ -15,18 +16,18 @@ class PoleTangentDialog:
         self.obj=obj; self.edit=WireEdit(obj.ControlPolygon)
         self.points=[tup(p) for p in self.edit.world]; self.initial=endpoint_data(self.points)
         self.result=None; self.root=None; self.overlay=None; self.controls=[]
-        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle('Control de tangencias 3D — B-spline por polos')
+        self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle(_fftr('Control de tangencias 3D — B-spline por polos'))
         layout=QtWidgets.QVBoxLayout(self.dialog)
-        self.dialog.setToolTip('Direcciones globales XYZ en el sentido del recorrido de la curva. Se recolocan los polos adyacentes; los extremos permanecen fijos. No se crean restricciones permanentes.')
+        self.dialog.setToolTip(_fftr('Direcciones globales XYZ en el sentido del recorrido de la curva. Se recolocan los polos adyacentes; los extremos permanecen fijos. No se crean restricciones permanentes.'))
         if len(self.points)==3:
-            warning=QtWidgets.QLabel('Tres polos: ambos extremos comparten el polo central. Cambiar una tangencia también puede cambiar la otra.'); warning.setWordWrap(True); layout.addWidget(warning)
+            warning=QtWidgets.QLabel(_fftr('Tres polos: ambos extremos comparten el polo central. Cambiar una tangencia también puede cambiar la otra.')); warning.setWordWrap(True); layout.addWidget(warning)
         for title,(u,length) in zip(('Tangente inicial','Tangente final'),self.initial):
-            group=QtWidgets.QGroupBox(title); group.setCheckable(True); group.setChecked(False)
-            form=QtWidgets.QFormLayout(group); box=QtWidgets.QComboBox(); box.addItems(list(DIRECTIONS)); form.addRow('Dirección',box)
+            group=QtWidgets.QGroupBox(_fftr(title)); group.setCheckable(True); group.setChecked(False)
+            form=QtWidgets.QFormLayout(group); box=QtWidgets.QComboBox(); box.addItems(_fflist(list(DIRECTIONS))); form.addRow(_fftr('Dirección'),box)
             fields=[]
             for axis,v in zip('XYZ',u):
-                f=QtWidgets.QDoubleSpinBox(); f.setDecimals(8); f.setRange(-1e8,1e8); f.setValue(v); f.setKeyboardTracking(False); fields.append(f); form.addRow(axis,f)
-            dist=QtWidgets.QDoubleSpinBox(); dist.setDecimals(6); dist.setRange(.000002,2e8); dist.setValue(length); dist.setSuffix(' mm'); dist.setKeyboardTracking(False); form.addRow('Distancia entre polos',dist)
+                f=QtWidgets.QDoubleSpinBox(); f.setDecimals(8); f.setRange(-1e8,1e8); f.setValue(v); f.setKeyboardTracking(False); fields.append(f); form.addRow(_fftr(axis),f)
+            dist=QtWidgets.QDoubleSpinBox(); dist.setDecimals(6); dist.setRange(.000002,2e8); dist.setValue(length); dist.setSuffix(' mm'); dist.setKeyboardTracking(False); form.addRow(_fftr('Distancia entre polos'),dist)
             self.controls.append((group,box,fields,dist)); layout.addWidget(group)
             def sync(*args,box=box,fields=fields):
                 for f in fields: f.setEnabled(box.currentIndex()==1)
@@ -34,7 +35,7 @@ class PoleTangentDialog:
             box.currentIndexChanged.connect(sync)
             for f in fields: f.setEnabled(False); f.valueChanged.connect(self.refresh)
             dist.valueChanged.connect(self.refresh); group.toggled.connect(self.refresh)
-        self.preview=QtWidgets.QCheckBox('Previsualizar curva y polos'); self.preview.setChecked(True); layout.addWidget(self.preview)
+        self.preview=QtWidgets.QCheckBox(_fftr('Previsualizar curva y polos')); self.preview.setChecked(True); layout.addWidget(self.preview)
         self.status=QtWidgets.QLabel(''); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); layout.addWidget(self.buttons)
         self.buttons.accepted.connect(self.accept); self.buttons.rejected.connect(self.dialog.reject); self.preview.toggled.connect(self.refresh)
@@ -77,12 +78,12 @@ class PoleTangentDialog:
                     build_edge([vec(p) for p in points],int(other.Degree))
             self.result=points
             data=endpoint_data(points)
-            self.status.setText('Resultado: inicial '+self.describe(data[0])+'\nFinal '+self.describe(data[1]))
+            self.status.setText(_fftr('Resultado: inicial '+self.describe(data[0])+'\nFinal '+self.describe(data[1])))
             try: self.draw(edge,points)
             except Exception as e:
-                self.clear_preview(); self.status.setText(self.status.text()+'\nPrevisualización gráfica no disponible: '+str(e))
+                self.clear_preview(); self.status.setText(_fftr(self.status.text()+'\nPrevisualización gráfica no disponible: '+str(e)))
         except Exception as e:
-            self.clear_preview(); self.status.setText(str(e))
+            self.clear_preview(); self.status.setText(_fftr(str(e)))
         self.buttons.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(self.result is not None)
 
     @staticmethod

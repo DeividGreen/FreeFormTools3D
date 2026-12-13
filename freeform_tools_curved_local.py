@@ -1,4 +1,5 @@
 """FreeCAD task panels for exact UV inset and directional curved extrusion."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import Part
 from freeform_tools_general_edit_object import CAD as GeneralCAD
 from freeform_tools_solid_object import vec
@@ -60,7 +61,7 @@ class CurvedInsetPanel(SurfaceLocalPanel):
     def __init__(self,o,name):
         layout=self.setup(o,name,'Inset sobre superficie curva (experimental)','Crea una cara interior y ocho regiones de borde sobre la superficie original. Escala en U/V, no margen constante en mm. No cambia la forma ni el volumen. Requiere un parche rectangular UV sin polos ni agujeros; admite lados con varias aristas.')
         self.face=self.source.getElement(name);self.index=int(name[4:])-1;cells(CAD(),self.face,.7)
-        row=QtWidgets.QFormLayout();self.scale=MovePanel.spin(5.,95.,70.,' %',1,5.);row.addRow('Escala UV interior',self.scale);layout.addLayout(row);self.fields=[self.scale];self.finish(layout);self.scale.valueChanged.connect(self.redraw)
+        row=QtWidgets.QFormLayout();self.scale=MovePanel.spin(5.,95.,70.,' %',1,5.);row.addRow(_fftr('Escala UV interior'),self.scale);layout.addLayout(row);self.fields=[self.scale];self.finish(layout);self.scale.valueChanged.connect(self.redraw)
     def values(self):return (self.scale.value(),)
     def target(self):return CAD().full_patch(self.face,cells(CAD(),self.face,self.scale.value()/100)[4]).OuterWire
     def description(self):return 'Inset exacto en U/V. Escala %.1f %%; calcula CAD para ver las ocho regiones del borde.'%self.scale.value()
@@ -72,9 +73,9 @@ class SurfaceExtrudePanel(SurfaceLocalPanel):
         layout=self.setup(o,name,'Extrusión de superficie curva (experimental)','Modo convencional: traslada la cara según su normal central y genera paredes. Modo suave: crea un relieve o depresión con meseta central, transición progresiva y contorno fijo; reconstrucción B-spline local. Ambos requieren una región UV rectangular sin polos ni agujeros. Distancia negativa: hacia dentro.')
         self.face=self.source.getElement(name);self.index=int(name[4:])-1;self.normal=direction(CAD(),self.face);self.bounds=patch_data(CAD(),self.face)
         initial=max(.00001,.1*self.face.Area/max(self.face.OuterWire.Length,1e-9))
-        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(['Convencional — paredes','Suave — relieve o depresión']);row.addRow('Modo',self.mode)
-        self.distance=MovePanel.spin(-1e8,1e8,initial,' mm',5,.1);row.addRow('Distancia (+ / −)',self.distance)
-        self.scale=MovePanel.spin(10.,80.,50.,' %',1,5.);row.addRow('Escala UV de la meseta',self.scale);self.scale.setEnabled(False)
+        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Convencional — paredes','Suave — relieve o depresión']));row.addRow(_fftr('Modo'),self.mode)
+        self.distance=MovePanel.spin(-1e8,1e8,initial,' mm',5,.1);row.addRow(_fftr('Distancia (+ / −)'),self.distance)
+        self.scale=MovePanel.spin(10.,80.,50.,' %',1,5.);row.addRow(_fftr('Escala UV de la meseta'),self.scale);self.scale.setEnabled(False)
         layout.addLayout(row);self.fields=[self.distance,self.scale];self.finish(layout)
         self.mode.currentIndexChanged.connect(self.change_mode);self.distance.valueChanged.connect(self.redraw);self.scale.valueChanged.connect(self.redraw)
     def change_mode(self,*args):
@@ -96,7 +97,7 @@ class SurfaceExtrudePanel(SurfaceLocalPanel):
                 for uv in ([(k,x) for x in t],[(x,k) for x in t]):
                     pts=[vec(tuple(target_point(cad,self.face,self.bounds,u,v,d,scale,self.normal))) for u,v in uv]
                     self.line(self.overlay,pts,(1.,.72,.13),2)
-        except Exception as exc:self.status.setText(str(exc))
+        except Exception as exc:self.status.setText(_fftr(str(exc)))
     def calculate(self):
         mode,d,s=self.values()
         if mode:
@@ -105,4 +106,4 @@ class SurfaceExtrudePanel(SurfaceLocalPanel):
     def check(self):
         super().check()
         if self.cache is not None and self.mode.currentIndex() and getattr(self,'relief_info',None):
-            i=self.relief_info;self.status.setText(self.status.text()+'\nAjuste %.6g mm; borde %.6g mm; desviación tangencial %.3f°. Método: %s; grados U/V %d/%d.'%(i['error'],i['rim'],i['angle'],('NURBS nativa' if i['rational'] else 'B-spline nativa') if i['native_knots'] else 'adaptativo',*i['degree']))
+            i=self.relief_info;self.status.setText(_fftr(self.status.text()+'\nAjuste %.6g mm; borde %.6g mm; desviación tangencial %.3f°. Método: %s; grados U/V %d/%d.'%(i['error'],i['rim'],i['angle'],('NURBS nativa' if i['rational'] else 'B-spline nativa') if i['native_knots'] else 'adaptativo',*i['degree'])))

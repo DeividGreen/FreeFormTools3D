@@ -12,7 +12,7 @@ app=Mock()
 W=SimpleNamespace(QApplication=SimpleNamespace(instance=lambda:app))
 tree=ast.parse((BASE/'freeform_tools_drag_guard.py').read_text())
 env={'QtCore':Q,'QtWidgets':W}
-exec(compile(ast.Module(body=[n for n in tree.body if isinstance(n,(ast.ClassDef,ast.FunctionDef))],type_ignores=[]),'guard','exec'),env)
+exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[n for n in tree.body if isinstance(n,(ast.ClassDef,ast.FunctionDef))],type_ignores=[]),'guard','exec'),env)
 
 class GuardTests(unittest.TestCase):
     def setUp(self):

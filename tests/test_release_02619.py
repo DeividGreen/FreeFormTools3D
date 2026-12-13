@@ -12,7 +12,7 @@ class CompactHelp(unittest.TestCase):
         cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=='LocalPanel')
         setup=next(n for n in cls.body if isinstance(n,ast.FunctionDef) and n.name=='setup')
         widgets=Mock();gui=Mock();env=dict(QtWidgets=widgets,Gui=gui,checked_shape=lambda o:o.Shape)
-        exec(compile(ast.Module(body=[setup],type_ignores=[]),'setup','exec'),env)
+        exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[setup],type_ignores=[]),'setup','exec'),env)
         p=SimpleNamespace();o=SimpleNamespace(Document=object(),Shape=object());note='Long help text. '*100
         result=env['setup'](p,o,'Face1','Example',note)
         p.form.setToolTip.assert_called_once_with(note);widgets.QLabel.assert_not_called();result.addWidget.assert_not_called()
@@ -23,4 +23,4 @@ class CompactHelp(unittest.TestCase):
         call=next(n for n in ast.walk(tree) if isinstance(n,ast.Call) and getattr(n.func,'attr','')=='setup')
         self.assertLess(len(ast.literal_eval(call.args[3])),200)
     def test_active_version(self):
-        self.assertIn('0.26.20',(ROOT/'freeform_tools_workbench.py').read_text());self.assertIn('0.26.20',(ROOT/'GUIA_RAPIDA.md').read_text().splitlines()[0])
+        self.assertIn('0.26.24',(ROOT/'freeform_tools_workbench.py').read_text());self.assertIn('0.26.24',(ROOT/'GUIA_RAPIDA.md').read_text().splitlines()[0])

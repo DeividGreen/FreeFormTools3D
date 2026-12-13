@@ -2,7 +2,7 @@
 <package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
   <name>FreeFormTools3D</name>
   <description>Advanced direct CAD editing, freeform deformation and organic modeling for FreeCAD.</description>
-  <version>0.26.23</version>
+  <version>0.26.24</version>
   <date>2026-12-13</date>
   <maintainer>DeividGreen</maintainer>
   <license file="LICENSE">MIT</license>

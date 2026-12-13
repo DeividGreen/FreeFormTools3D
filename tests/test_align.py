@@ -13,7 +13,7 @@ BASE=Path(__file__).resolve().parents[1]
 def load_class(file,name,env):
     tree=ast.parse((BASE/file).read_text(encoding='utf-8'))
     cls=next(n for n in tree.body if isinstance(n,ast.ClassDef) and n.name==name)
-    exec(compile(ast.Module(body=[cls],type_ignores=[]),file,'exec'),env)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[cls],type_ignores=[]),file,'exec'),env)
     return env[name]
 
 class AlignMath(unittest.TestCase):

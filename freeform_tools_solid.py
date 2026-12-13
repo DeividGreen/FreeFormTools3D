@@ -1,4 +1,5 @@
 """Direct vertex editor; shares the tested MovePanel/gizmos, not Draft commits."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import math, os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -42,23 +43,23 @@ class SolidPanel(MovePanel):
         self.initial_mode=reconstruction_mode(o) if self.editable else MODES[1]
         self.planarity_enabled=False; self.planarity_policy=0 if all(planar_convex(world,f) for f in loops) else 1; self.planarity_scope='neighbors'; self.locked_nodes=set(); self._planarity_cache=None
         super().__init__(o,ids,0,world_points=world)
-        self.form.setWindowTitle('Editar vértices, aristas y caras de sólido')
-        info=QtWidgets.QLabel('Copia CAD independiente. El modo reglado conserva las caras cuadrangulares; la triangulación es una alternativa. La validez completa se comprueba al aceptar.'); info.setWordWrap(True)
-        self.form.layout().insertWidget(2,info);self.form.setToolTip(info.text());info.hide()
+        self.form.setWindowTitle(_fftr('Editar vértices, aristas y caras de sólido'))
+        info=QtWidgets.QLabel(_fftr('Copia CAD independiente. El modo reglado conserva las caras cuadrangulares; la triangulación es una alternativa. La validez completa se comprueba al aceptar.')); info.setWordWrap(True)
+        self.form.layout().insertWidget(2,info);self.form.setToolTip(_fftr(info.text()));info.hide()
         counts=[sum(k==kind for k,_,_ in entities) for kind in ('Vertex','Edge','Face')]
-        selection_info=QtWidgets.QLabel('Selección: %d vértices, %d aristas, %d caras → %d nodos únicos.'%(*counts,len(ids))); selection_info.setWordWrap(True)
+        selection_info=QtWidgets.QLabel(_fftr('Selección: %d vértices, %d aristas, %d caras → %d nodos únicos.'%(*counts,len(ids)))); selection_info.setWordWrap(True)
         self.form.layout().insertWidget(2,selection_info)
         mode_row=QtWidgets.QFormLayout(); self.face_mode=QtWidgets.QComboBox()
-        self.face_mode.addItems(['Triangulación','Superficies regladas (conservar caras)']); self.face_mode.setCurrentIndex(MODES.index(self.initial_mode))
-        mode_row.addRow('Reconstrucción de caras',self.face_mode); self.form.layout().insertLayout(3,mode_row)
+        self.face_mode.addItems(_fflist(['Triangulación','Superficies regladas (conservar caras)'])); self.face_mode.setCurrentIndex(MODES.index(self.initial_mode))
+        mode_row.addRow(_fftr('Reconstrucción de caras'),self.face_mode); self.form.layout().insertLayout(3,mode_row)
         self.face_mode.currentIndexChanged.connect(lambda *_:self.redraw())
         self.solid_status=QtWidgets.QLabel(); self.solid_status.setWordWrap(True); self.form.layout().addWidget(self.solid_status)
-        group=QtWidgets.QGroupBox('Preservación de planitud'); gl=QtWidgets.QVBoxLayout(group)
-        self.planarity_check=QtWidgets.QCheckBox('Preservar planitud (desplazamiento)'); gl.addWidget(self.planarity_check)
-        policy_row=QtWidgets.QFormLayout(); self.policy_field=QtWidgets.QComboBox(); self.policy_field.addItems(['Todas las caras (estricto)','Solo caras inicialmente planas']); self.policy_field.setCurrentIndex(self.planarity_policy); policy_row.addRow('Caras a conservar',self.policy_field); gl.addLayout(policy_row)
-        row=QtWidgets.QFormLayout(); self.scope_field=QtWidgets.QComboBox(); self.scope_field.addItems(['Vecinos por arista','Todo el sólido']); row.addRow('Alcance del ajuste',self.scope_field); gl.addLayout(row)
-        self.lock_button=QtWidgets.QPushButton('Bloquear vértices (0)…'); gl.addWidget(self.lock_button)
-        note=QtWidgets.QLabel('Verde: vértices ajustados. Gris: bloqueados. Los ajustes siguen la dirección del desplazamiento (pueden tener signo opuesto). En el modo parcial se conservan las caras que eran planas al abrir el editor; las regladas pueden variar. El bloqueo y la planitud son opciones de esta sesión.'); note.setWordWrap(True); gl.addWidget(note);group.setToolTip(note.text());note.hide()
+        group=QtWidgets.QGroupBox(_fftr('Preservación de planitud')); gl=QtWidgets.QVBoxLayout(group)
+        self.planarity_check=QtWidgets.QCheckBox(_fftr('Preservar planitud (desplazamiento)')); gl.addWidget(self.planarity_check)
+        policy_row=QtWidgets.QFormLayout(); self.policy_field=QtWidgets.QComboBox(); self.policy_field.addItems(_fflist(['Todas las caras (estricto)','Solo caras inicialmente planas'])); self.policy_field.setCurrentIndex(self.planarity_policy); policy_row.addRow(_fftr('Caras a conservar'),self.policy_field); gl.addLayout(policy_row)
+        row=QtWidgets.QFormLayout(); self.scope_field=QtWidgets.QComboBox(); self.scope_field.addItems(_fflist(['Vecinos por arista','Todo el sólido'])); row.addRow(_fftr('Alcance del ajuste'),self.scope_field); gl.addLayout(row)
+        self.lock_button=QtWidgets.QPushButton(_fftr('Bloquear vértices (0)…')); gl.addWidget(self.lock_button)
+        note=QtWidgets.QLabel(_fftr('Verde: vértices ajustados. Gris: bloqueados. Los ajustes siguen la dirección del desplazamiento (pueden tener signo opuesto). En el modo parcial se conservan las caras que eran planas al abrir el editor; las regladas pueden variar. El bloqueo y la planitud son opciones de esta sesión.')); note.setWordWrap(True); gl.addWidget(note);group.setToolTip(_fftr(note.text()));note.hide()
         self.form.layout().insertWidget(4,group)
         self.scope_field.setEnabled(False); self.lock_button.setEnabled(False)
         self.planarity_check.toggled.connect(self.toggle_planarity)
@@ -91,19 +92,19 @@ class SolidPanel(MovePanel):
                 self._planarity_points()
             except ValueError as exc:
                 old=self.planarity_check.blockSignals(True); self.planarity_check.setChecked(False); self.planarity_check.blockSignals(old)
-                self.status.setText(str(exc)); message(exc); return
+                self.status.setText(_fftr(str(exc))); message(exc); return
         self.planarity_enabled=bool(checked)
         if checked: self.tabs.setCurrentIndex(0)
         for i in (1,2): self.tabs.setTabEnabled(i,not checked)
         self.proportional.setEnabled(not checked); self.radius_field.setEnabled(not checked); self.falloff_field.setEnabled(not checked)
         self.scope_field.setEnabled(checked); self.lock_button.setEnabled(checked); self.redraw()
-        self.status.setText('Planitud activa: desplaza los nodos seleccionados.' if checked else 'Planitud desactivada: edición libre.')
+        self.status.setText(_fftr('Planitud activa: desplaza los nodos seleccionados.' if checked else 'Planitud desactivada: edición libre.'))
     def change_planarity_policy(self,index):
         if self.planarity_enabled:
             try: self._planarity_points(policy=index)
             except ValueError as exc:
                 old=self.policy_field.blockSignals(True); self.policy_field.setCurrentIndex(self.planarity_policy); self.policy_field.blockSignals(old)
-                self.status.setText(str(exc)); message(exc); return
+                self.status.setText(_fftr(str(exc))); message(exc); return
         self.planarity_policy=index; self.redraw()
     def change_planarity_scope(self,index):
         new=('neighbors','all')[index]
@@ -111,15 +112,15 @@ class SolidPanel(MovePanel):
             try: self._planarity_points(scope=new)
             except ValueError as exc:
                 old=self.scope_field.blockSignals(True); self.scope_field.setCurrentIndex(('neighbors','all').index(self.planarity_scope)); self.scope_field.blockSignals(old)
-                self.status.setText(str(exc)); message(exc); return
+                self.status.setText(_fftr(str(exc))); message(exc); return
         self.planarity_scope=new; self.redraw()
     def edit_locks(self,*args):
         self.number_check.setChecked(True)
-        dialog=QtWidgets.QDialog(self.form); dialog.setWindowTitle('Bloquear vértices durante el ajuste'); layout=QtWidgets.QVBoxLayout(dialog)
-        dialog.setToolTip('Marca los nodos que deben permanecer fijos. Los seleccionados para mover no se pueden bloquear. Coordenadas globales iniciales, en mm.')
+        dialog=QtWidgets.QDialog(self.form); dialog.setWindowTitle(_fftr('Bloquear vértices durante el ajuste')); layout=QtWidgets.QVBoxLayout(dialog)
+        dialog.setToolTip(_fftr('Marca los nodos que deben permanecer fijos. Los seleccionados para mover no se pueden bloquear. Coordenadas globales iniciales, en mm.'))
         scroll=QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); content=QtWidgets.QWidget(); rows=QtWidgets.QVBoxLayout(content); checks={}
         for i,p in enumerate(self.world_coords):
-            c=QtWidgets.QCheckBox('Nodo %d — (%.4f; %.4f; %.4f)%s'%((i+1,)+tuple(p)+(' — seleccionado' if i in self.indices else '',)))
+            c=QtWidgets.QCheckBox(_fftr('Nodo %d — (%.4f; %.4f; %.4f)%s'%((i+1,)+tuple(p)+(' — seleccionado' if i in self.indices else '',))))
             c.setChecked(i in self.locked_nodes); c.setEnabled(i not in self.indices); rows.addWidget(c); checks[i]=c
         rows.addStretch(); scroll.setWidget(content); layout.addWidget(scroll)
         buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); buttons.accepted.connect(dialog.accept); buttons.rejected.connect(dialog.reject); layout.addWidget(buttons); dialog.resize(440,400)
@@ -127,8 +128,8 @@ class SolidPanel(MovePanel):
         if not run(): return
         new={i for i,c in checks.items() if c.isChecked() and i not in self.indices}
         try: self._planarity_points(locked=new)
-        except ValueError as exc: self.status.setText(str(exc)); message(exc); return
-        self.locked_nodes=new; self.lock_button.setText('Bloquear vértices (%d)…'%len(new)); self.redraw()
+        except ValueError as exc: self.status.setText(_fftr(str(exc))); message(exc); return
+        self.locked_nodes=new; self.lock_button.setText(_fftr('Bloquear vértices (%d)…'%len(new))); self.redraw()
     def mode(self): return MODES[self.face_mode.currentIndex()]
     def draw_geometry(self,pts):
         try:
@@ -140,7 +141,7 @@ class SolidPanel(MovePanel):
                 status+=' Planitud (%s): %d nodos ajustados; %d bloqueados.'%('caras inicialmente planas' if self.planarity_policy else 'todas las caras',len(adjusted),len(self.locked_nodes))
                 for i in adjusted: self.sphere(self.overlay,pts[i],self.scale*.036,(.2,.95,.35))
                 for i in self.locked_nodes: self.sphere(self.overlay,pts[i],self.scale*.028,(.65,.65,.65))
-            self.solid_status.setText(status)
+            self.solid_status.setText(_fftr(status))
             for loop,flag in plan:
                 if flag:
                     poles=bilinear_poles(coords,loop)
@@ -149,7 +150,7 @@ class SolidPanel(MovePanel):
                         self.line(self.overlay,[vec(bilinear_value(poles,j/8,t)) for j in range(9)],(.25,.8,1.),1)
             c=(1.,.78,.13)
         except ValueError as exc:
-            polys=self.loops; c=(1.,.25,.25); self.solid_status.setText(str(exc))
+            polys=self.loops; c=(1.,.25,.25); self.solid_status.setText(_fftr(str(exc)))
         seen=set()
         for loop in polys:
             for i,j in edges(loop):
@@ -238,7 +239,7 @@ def choose_solid_panel(sels,mode,is_curved_family):
 class SolidCommand:
     def __init__(self,mode=0): self.mode=mode
     def GetResources(self):
-        return {'Pixmap':os.path.join(common.ICONS,'solidvertex.svg'),'MenuText':'Editar vértices, aristas y caras CAD','ToolTip':'Mover, girar y escalar vértices, aristas y caras de un sólido; admite selección mixta y múltiple.','Accel':'J, M'}
+        return {'Pixmap':os.path.join(common.ICONS,'solidvertex.svg'),'MenuText':_fftr('Editar vértices, aristas y caras CAD'),'ToolTip':_fftr('Mover, girar y escalar vértices, aristas y caras de un sólido; admite selección mixta y múltiple.'),'Accel':'J, M'}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

@@ -19,7 +19,7 @@ def actual_function(name, namespace, cls=None):
     tree=ast.parse((Path(__file__).resolve().parents[1]/'freeform_tools_commands.py').read_text(encoding='utf-8'))
     body=tree.body if cls is None else next(n.body for n in tree.body if isinstance(n,ast.ClassDef) and n.name==cls)
     node=next(n for n in body if isinstance(n,ast.FunctionDef) and n.name==name)
-    exec(compile(ast.Module(body=[node],type_ignores=[]),'actual_command','exec'),namespace)
+    exec(compile(ast.Module(body=ast.parse("from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice").body+[node],type_ignores=[]),'actual_command','exec'),namespace)
     return namespace[name]
 
 class GroupMath(unittest.TestCase):

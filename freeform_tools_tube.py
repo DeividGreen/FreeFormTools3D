@@ -1,4 +1,5 @@
 """Task panel: edit circles, not the seam vertices of periodic surfaces."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os,json,math
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -33,30 +34,30 @@ class TubePanel(TubeGizmo):
         self.rows=validate(json.loads(self.original)) if self.edit else extract(o)
         self.index=selected_section(self.rows,selection); self.overlay=None; self.closed=False; self.loading=False; self.drag=None; self.callbacks=[]
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph()
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Editar secciones circulares de tubo'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Secciones circulares completas: mueve el centro, inclina la normal o cambia los radios. El conducto interior se reconstruye junto al exterior. Selecciona una sección de la lista, un centro o una arista de anillo.');note.setWordWrap(True);layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Editar secciones circulares de tubo')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Secciones circulares completas: mueve el centro, inclina la normal o cambia los radios. El conducto interior se reconstruye junto al exterior. Selecciona una sección de la lista, un centro o una arista de anillo.'));note.setWordWrap(True);layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         self.combo=QtWidgets.QComboBox();layout.addWidget(self.combo)
-        self.mode=QtWidgets.QComboBox();self.mode.addItems(['Mover centro (flechas XYZ)','Girar normal (aros XYZ)','Escalar ambos radios (tiradores)']);self.mode.setCurrentIndex(mode if mode in (0,1,2) else 0);layout.addWidget(self.mode)
-        self.axis_check=QtWidgets.QCheckBox('Mostrar eje central y centros de secciones');self.axis_check.setChecked(True);layout.addWidget(self.axis_check)
-        self.auto=QtWidgets.QCheckBox('Autoorientar todas las secciones según los centros');layout.addWidget(self.auto)
-        hint=QtWidgets.QLabel('Clic sobre un centro para elegir sección. Arrastra el manejador. Escala uniforme: ambos radios. Vista isométrica recomendada.');hint.setWordWrap(True);layout.addWidget(hint)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+hint.text()).strip());hint.hide()
+        self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Mover centro (flechas XYZ)','Girar normal (aros XYZ)','Escalar ambos radios (tiradores)']));self.mode.setCurrentIndex(mode if mode in (0,1,2) else 0);layout.addWidget(self.mode)
+        self.axis_check=QtWidgets.QCheckBox(_fftr('Mostrar eje central y centros de secciones'));self.axis_check.setChecked(True);layout.addWidget(self.axis_check)
+        self.auto=QtWidgets.QCheckBox(_fftr('Autoorientar todas las secciones según los centros'));layout.addWidget(self.auto)
+        hint=QtWidgets.QLabel(_fftr('Clic sobre un centro para elegir sección. Arrastra el manejador. Escala uniforme: ambos radios. Vista isométrica recomendada.'));hint.setWordWrap(True);layout.addWidget(hint)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+hint.text()).strip()));hint.hide()
         form=QtWidgets.QFormLayout(); self.center=[MovePanel.spin(-1e7,1e7,0,' mm',5,1) for _ in range(3)]
-        for a,w in zip('XYZ',self.center):form.addRow('Centro '+a,w)
+        for a,w in zip('XYZ',self.center):form.addRow(_fftr('Centro '+a),w)
         self.normal=[MovePanel.spin(-1.,1.,0,'',6,.1) for _ in range(3)]
-        for a,w in zip('XYZ',self.normal):form.addRow('Normal '+a,w)
+        for a,w in zip('XYZ',self.normal):form.addRow(_fftr('Normal '+a),w)
         self.outer=MovePanel.spin(.0001,1e6,10,' mm',5,1);self.inner=MovePanel.spin(0,1e6,0,' mm',5,1)
-        form.addRow('Radio exterior',self.outer);form.addRow('Radio interior',self.inner);layout.addLayout(form)
+        form.addRow(_fftr('Radio exterior'),self.outer);form.addRow(_fftr('Radio interior'),self.inner);layout.addLayout(form)
         self.inner.setEnabled(self.rows[0][3]>0)
-        self.axis=QtWidgets.QComboBox();self.axis.addItems(['X','Y','Z']);self.axis.setCurrentIndex(1)
+        self.axis=QtWidgets.QComboBox();self.axis.addItems(_fflist(['X','Y','Z']));self.axis.setCurrentIndex(1)
         self.angle=MovePanel.spin(-180,180,90,' °',3,5)
-        rot=QtWidgets.QHBoxLayout();rot.addWidget(self.axis);rot.addWidget(self.angle);b=QtWidgets.QPushButton('Girar normal');b.clicked.connect(self.turn);rot.addWidget(b);layout.addLayout(rot)
-        self.insert_button=QtWidgets.QPushButton('Insertar sección a mitad del tramo siguiente');self.insert_button.clicked.connect(self.insert);layout.addWidget(self.insert_button)
-        self.distance=MovePanel.spin(.001,1e6,20,' mm',4,1);row=QtWidgets.QFormLayout();row.addRow('Longitud de prolongación',self.distance);layout.addLayout(row)
-        ext=QtWidgets.QHBoxLayout();self.front_button=QtWidgets.QPushButton('Prolongar inicio');self.front_button.clicked.connect(lambda:self.append(True));ext.addWidget(self.front_button);self.end_button=QtWidgets.QPushButton('Prolongar final');self.end_button.clicked.connect(lambda:self.append(False));ext.addWidget(self.end_button);layout.addLayout(ext)
+        rot=QtWidgets.QHBoxLayout();rot.addWidget(self.axis);rot.addWidget(self.angle);b=QtWidgets.QPushButton(_fftr('Girar normal'));b.clicked.connect(self.turn);rot.addWidget(b);layout.addLayout(rot)
+        self.insert_button=QtWidgets.QPushButton(_fftr('Insertar sección a mitad del tramo siguiente'));self.insert_button.clicked.connect(self.insert);layout.addWidget(self.insert_button)
+        self.distance=MovePanel.spin(.001,1e6,20,' mm',4,1);row=QtWidgets.QFormLayout();row.addRow(_fftr('Longitud de prolongación'),self.distance);layout.addLayout(row)
+        ext=QtWidgets.QHBoxLayout();self.front_button=QtWidgets.QPushButton(_fftr('Prolongar inicio'));self.front_button.clicked.connect(lambda:self.append(True));ext.addWidget(self.front_button);self.end_button=QtWidgets.QPushButton(_fftr('Prolongar final'));self.end_button.clicked.connect(lambda:self.append(False));ext.addWidget(self.end_button);layout.addLayout(ext)
         self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
-        b=QtWidgets.QPushButton('Calcular vista CAD y validar');b.clicked.connect(self.check);layout.addWidget(b)
+        b=QtWidgets.QPushButton(_fftr('Calcular vista CAD y validar'));b.clicked.connect(self.check);layout.addWidget(b)
         self.refresh(self.index);self.combo.currentIndexChanged.connect(self.change)
         for w in self.center+self.normal+[self.outer,self.inner]:w.valueChanged.connect(self.redraw)
         self.mode.currentIndexChanged.connect(self.mode_changed);self.axis_check.toggled.connect(self.redraw);self.auto.toggled.connect(self.auto_changed)
@@ -75,8 +76,8 @@ class TubePanel(TubeGizmo):
         self.loading=True
         try:
             self.index=i;self.combo.clear()
-            self.insert_button.setText('Insertar sección a mitad del tramo anterior' if i==len(self.rows)-1 else 'Insertar sección a mitad del tramo siguiente')
-            for k,(c,n,r,h) in enumerate(self.rows):self.combo.addItem('%d — (%.3f; %.3f; %.3f)'%(k+1,*c))
+            self.insert_button.setText(_fftr('Insertar sección a mitad del tramo anterior' if i==len(self.rows)-1 else 'Insertar sección a mitad del tramo siguiente'))
+            for k,(c,n,r,h) in enumerate(self.rows):self.combo.addItem(_fftr('%d — (%.3f; %.3f; %.3f)'%(k+1,*c)))
             self.combo.setCurrentIndex(i);c,n,r,h=self.rows[i]
             for w,x in zip(self.fields(),(*c,*n,r,h)):w.setValue(x)
         finally:self.loading=False
@@ -110,15 +111,15 @@ class TubePanel(TubeGizmo):
             rows=self.snapshot()
             if self.auto.isChecked():self.rows=rows
             self.draw_controls(rows)
-            self.status.setText('%d secciones. Centro %d: (%.3f; %.3f; %.3f). Vista de control; calcula la geometría CAD antes de aceptar.'%(len(rows),self.index+1,*rows[self.index][0]))
-        except Exception as e:self.status.setText(str(e))
+            self.status.setText(_fftr('%d secciones. Centro %d: (%.3f; %.3f; %.3f). Vista de control; calcula la geometría CAD antes de aceptar.'%(len(rows),self.index+1,*rows[self.index][0])))
+        except Exception as e:self.status.setText(_fftr(str(e)))
     def check(self):
         try:
             for w in self.fields():w.interpretText()
             self.redraw();s=build(self.snapshot())
-            self.status.setText('Sólido válido: %d caras; volumen %.5f mm³. BOP correcto.'%(len(s.Faces),s.Volume))
+            self.status.setText(_fftr('Sólido válido: %d caras; volumen %.5f mm³. BOP correcto.'%(len(s.Faces),s.Volume)))
             for e in s.Edges:self.line(self.overlay,e.discretize(Number=33),(1.,.75,.12),2)
-        except Exception as e:self.status.setText(str(e));message(e);report(e)
+        except Exception as e:self.status.setText(_fftr(str(e)));message(e);report(e)
     def accept(self):
         try:
             for w in self.fields():w.interpretText()
@@ -155,7 +156,7 @@ class TubePanel(TubeGizmo):
         if common.SESSION is self:common.SESSION=None
 class TubeCommand:
     def __init__(self,mode=None):self.mode=mode
-    def GetResources(self):return {'Accel':'J, H','Pixmap':os.path.join(common.ICONS,'tube.svg'),'MenuText':'Editar secciones circulares de tubo','ToolTip':'Desplazar, inclinar y escalar secciones circulares; insertar y prolongar extremos. J, H'}
+    def GetResources(self):return {'Accel':'J, H','Pixmap':os.path.join(common.ICONS,'tube.svg'),'MenuText':_fftr('Editar secciones circulares de tubo'),'ToolTip':_fftr('Desplazar, inclinar y escalar secciones circulares; insertar y prolongar extremos. J, H')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None

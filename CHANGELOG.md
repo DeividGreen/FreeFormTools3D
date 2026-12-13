@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.24 — internationalization beta
+- English interface catalog; Spanish source UI remains available.
+- Locale follows FreeCAD settings; other languages default to English. Restart required after language change.
+- Canonical command identifiers, persisted enumeration values and geometry algorithms unchanged.
+- Untranslated specialist diagnostics fall back to their original Spanish text.
+
 ## 0.26.23 — first public beta candidate
 - Adaptive recovery of compatible invalid curve-on-surface geometry.
 - Closed-shell recognition and conversion to a working solid.

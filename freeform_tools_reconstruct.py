@@ -1,4 +1,5 @@
 """Task panel for selected face reconstruction."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -82,29 +83,29 @@ class ReconstructPanel(LocalPanel):
         layout=self.setup(o,tuple(names),'Reconstrucción y unificación de caras',
             'Unificación exacta, reconstrucción B-spline, orgánica o simplificación matemática. Consulta GUIA_RAPIDA.md para requisitos y tolerancias. BOP obligatorio.')
         self.names=tuple(names);self.cad=CAD();self.selection=selected(self.cad,self.source,self.names,allow_single=True,allow_disconnected=True)
-        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(['Unificación exacta','Reconstrucción B-spline (pareja o retícula)','Reconstrucción orgánica (experimental)','Simplificación matemática (1–12 caras)']);row.addRow('Modo',self.mode);self.mode.setToolTip('Exacta: misma superficie. B-spline: pareja o retícula UV. Orgánica: aproximación con tolerancias. Simplificación: reduce polos y nudos sin cambiar topología.')
-        self.tol=MovePanel.spin(.000001,.1,.001,' mm',6,.001);row.addRow('Error interior máximo muestreado',self.tol)
-        self.allow_crease=QtWidgets.QCheckBox('Permitir suavizar crestas leves (experimental)');row.addRow(self.allow_crease)
-        self.crest_limit=MovePanel.spin(1.,5.,3.,' °',2,.5);row.addRow('Ángulo interno máximo autorizado',self.crest_limit)
-        self.org_tol=MovePanel.spin(.000001,.1,.02,' mm',6,.005);row.addRow('Desviación interior orgánica',self.org_tol)
-        self.vol=MovePanel.spin(.01,5.,.5,' %',2,.1);row.addRow('Variación máxima de volumen total',self.vol)
-        self.rim=MovePanel.spin(.00000004,.000002,.000001,' mm',8,.0000001);row.addRow('Margen geométrico del perímetro CAD',self.rim)
-        self.adaptive=QtWidgets.QCheckBox('Margen adaptativo hasta 0,000002 mm');self.adaptive.setChecked(True);row.addRow(self.adaptive)
-        self.adapt_neighbors=QtWidgets.QCheckBox('Adaptar una banda vecina (experimental)');row.addRow(self.adapt_neighbors)
-        self.adapt_neighbors.setToolTip('Autoriza modificar hasta cuatro caras vecinas UV compatibles, sin unificarlas. El límite de desviación interior también se aplica a ellas. Si falla, se intenta sin adaptación.')
-        self.org_tol.setToolTip('Error máximo muestreado respecto a la parametrización original; no es una cota certificada.')
-        self.rim.setToolTip('Margen nanométrico explícito para el ajuste y cosido. 0,00000004 mm conserva el margen de precisión. BOP y envolvente cerrada obligatorios; no se fuerza tolerancia en las aristas.')
+        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Unificación exacta','Reconstrucción B-spline (pareja o retícula)','Reconstrucción orgánica (experimental)','Simplificación matemática (1–12 caras)']));row.addRow(_fftr('Modo'),self.mode);self.mode.setToolTip(_fftr('Exacta: misma superficie. B-spline: pareja o retícula UV. Orgánica: aproximación con tolerancias. Simplificación: reduce polos y nudos sin cambiar topología.'))
+        self.tol=MovePanel.spin(.000001,.1,.001,' mm',6,.001);row.addRow(_fftr('Error interior máximo muestreado'),self.tol)
+        self.allow_crease=QtWidgets.QCheckBox(_fftr('Permitir suavizar crestas leves (experimental)'));row.addRow(_fftr(self.allow_crease))
+        self.crest_limit=MovePanel.spin(1.,5.,3.,' °',2,.5);row.addRow(_fftr('Ángulo interno máximo autorizado'),self.crest_limit)
+        self.org_tol=MovePanel.spin(.000001,.1,.02,' mm',6,.005);row.addRow(_fftr('Desviación interior orgánica'),self.org_tol)
+        self.vol=MovePanel.spin(.01,5.,.5,' %',2,.1);row.addRow(_fftr('Variación máxima de volumen total'),self.vol)
+        self.rim=MovePanel.spin(.00000004,.000002,.000001,' mm',8,.0000001);row.addRow(_fftr('Margen geométrico del perímetro CAD'),self.rim)
+        self.adaptive=QtWidgets.QCheckBox(_fftr('Margen adaptativo hasta 0,000002 mm'));self.adaptive.setChecked(True);row.addRow(_fftr(self.adaptive))
+        self.adapt_neighbors=QtWidgets.QCheckBox(_fftr('Adaptar una banda vecina (experimental)'));row.addRow(_fftr(self.adapt_neighbors))
+        self.adapt_neighbors.setToolTip(_fftr('Autoriza modificar hasta cuatro caras vecinas UV compatibles, sin unificarlas. El límite de desviación interior también se aplica a ellas. Si falla, se intenta sin adaptación.'))
+        self.org_tol.setToolTip(_fftr('Error máximo muestreado respecto a la parametrización original; no es una cota certificada.'))
+        self.rim.setToolTip(_fftr('Margen nanométrico explícito para el ajuste y cosido. 0,00000004 mm conserva el margen de precisión. BOP y envolvente cerrada obligatorios; no se fuerza tolerancia en las aristas.'))
         layout.addLayout(row);self.fields=[self.tol,self.crest_limit,self.org_tol,self.vol,self.rim];self.finish(layout)
-        export=QtWidgets.QPushButton('Exportar caso de diagnóstico (BRep + selección)');export.clicked.connect(self.export_case);layout.addWidget(export)
+        export=QtWidgets.QPushButton(_fftr('Exportar caso de diagnóstico (BRep + selección)'));export.clicked.connect(self.export_case);layout.addWidget(export)
         # Read-only map, calculated only on demand after a validated preview.
         self.map_data=None;self.map_layer=None;self.map_visible=False
-        map_box=QtWidgets.QGroupBox('Mapa de desviaciones (experimental)');map_layout=QtWidgets.QVBoxLayout(map_box)
-        map_form=QtWidgets.QFormLayout();self.map_density=QtWidgets.QComboBox();self.map_density.addItems(['Rápida (7 × 7)','Normal (11 × 11)','Detallada (19 × 19)']);self.map_density.setCurrentIndex(1);map_form.addRow('Muestreo por cara',self.map_density)
-        self.map_scale=QtWidgets.QComboBox();self.map_scale.addItems(['Automática (máximo muestreado)','Tolerancia interior','Margen CAD']);map_form.addRow('Escala de color',self.map_scale);map_layout.addLayout(map_form)
-        self.map_through=QtWidgets.QCheckBox('Mostrar puntos también a través del sólido');map_layout.addWidget(self.map_through)
-        buttons=QtWidgets.QHBoxLayout();b=QtWidgets.QPushButton('Calcular mapa');b.clicked.connect(self.calculate_map);buttons.addWidget(b);b=QtWidgets.QPushButton('Ocultar mapa');b.clicked.connect(self.hide_map);buttons.addWidget(b);map_layout.addLayout(buttons)
+        map_box=QtWidgets.QGroupBox(_fftr('Mapa de desviaciones (experimental)'));map_layout=QtWidgets.QVBoxLayout(map_box)
+        map_form=QtWidgets.QFormLayout();self.map_density=QtWidgets.QComboBox();self.map_density.addItems(_fflist(['Rápida (7 × 7)','Normal (11 × 11)','Detallada (19 × 19)']));self.map_density.setCurrentIndex(1);map_form.addRow(_fftr('Muestreo por cara'),self.map_density)
+        self.map_scale=QtWidgets.QComboBox();self.map_scale.addItems(_fflist(['Automática (máximo muestreado)','Tolerancia interior','Margen CAD']));map_form.addRow(_fftr('Escala de color'),self.map_scale);map_layout.addLayout(map_form)
+        self.map_through=QtWidgets.QCheckBox(_fftr('Mostrar puntos también a través del sólido'));map_layout.addWidget(self.map_through)
+        buttons=QtWidgets.QHBoxLayout();b=QtWidgets.QPushButton(_fftr('Calcular mapa'));b.clicked.connect(self.calculate_map);buttons.addWidget(b);b=QtWidgets.QPushButton(_fftr('Ocultar mapa'));b.clicked.connect(self.hide_map);buttons.addWidget(b);map_layout.addLayout(buttons)
         self.map_legend=QtWidgets.QLabel();self.map_legend.setWordWrap(True);map_layout.addWidget(self.map_legend)
-        self.map_status=QtWidgets.QLabel('Primero calcula y valida la vista CAD.');self.map_status.setWordWrap(True);map_layout.addWidget(self.map_status);layout.addWidget(map_box)
+        self.map_status=QtWidgets.QLabel(_fftr('Primero calcula y valida la vista CAD.'));self.map_status.setWordWrap(True);map_layout.addWidget(self.map_status);layout.addWidget(map_box)
         self.map_density.currentIndexChanged.connect(self.invalidate_map);self.map_scale.currentIndexChanged.connect(self.refresh_map);self.map_through.toggled.connect(self.refresh_map)
         self.mode.currentIndexChanged.connect(self.change_mode);self.allow_crease.toggled.connect(self.redraw);self.adaptive.toggled.connect(self.redraw);self.adapt_neighbors.toggled.connect(self.redraw)
         for field in self.fields:field.valueChanged.connect(self.redraw)
@@ -118,7 +119,7 @@ class ReconstructPanel(LocalPanel):
             if not path:return
             if not path.lower().endswith('.zip'):path+='.zip'
             export_case(path,self.source,self.names,self.values(),self.status.text(),App.Version())
-            self.status.setText('Caso guardado localmente: BRep original, caras seleccionadas, parámetros y diagnóstico. No se ha modificado el sólido.')
+            self.status.setText(_fftr('Caso guardado localmente: BRep original, caras seleccionadas, parámetros y diagnóstico. No se ha modificado el sólido.'))
         except Exception as exc:message(exc);report(exc)
     def values(self):
         mode=self.mode.currentIndex();crest=self.crest_limit.value() if self.allow_crease.isChecked() and mode in (1,2) else 1.
@@ -146,8 +147,8 @@ class ReconstructPanel(LocalPanel):
         for i in ids:
             for e in self.cad.face_edges(fs[i]):self.line(layer,e.discretize(Number=33),(1.,.62,.12),2)
         if mode==3:
-            self.status.setText('Simplificación: %d caras seleccionadas. Calcula y valida.'%len(ids));self.status.setToolTip('De 1 a 12 caras B-spline rectangulares UV; las incompatibles se omiten en modo múltiple. Conserva topología, perímetro y BOP.');return
-        self.status.setText('%d caras · %d aristas internas. Calcula y valida.'%(len(ids),len(internal)));self.status.setToolTip('Orgánica: retículas o regiones sin agujeros con soporte compatible. Intenta simplificar primero; máximo angular de ajuste 1°.' if organic else '')
+            self.status.setText(_fftr('Simplificación: %d caras seleccionadas. Calcula y valida.'%len(ids)));self.status.setToolTip(_fftr('De 1 a 12 caras B-spline rectangulares UV; las incompatibles se omiten en modo múltiple. Conserva topología, perímetro y BOP.'));return
+        self.status.setText(_fftr('%d caras · %d aristas internas. Calcula y valida.'%(len(ids),len(internal))));self.status.setToolTip(_fftr('Orgánica: retículas o regiones sin agujeros con soporte compatible. Intenta simplificar primero; máximo angular de ajuste 1°.' if organic else ''))
     def remove_map_layer(self):
         if self.map_layer is not None and self.overlay is not None:
             try:self.overlay.removeChild(self.map_layer)
@@ -155,15 +156,15 @@ class ReconstructPanel(LocalPanel):
         self.map_layer=None
     def invalidate_map(self,*args):
         self.remove_map_layer();self.map_data=None;self.map_visible=False
-        self.map_legend.clear();self.map_status.setText('Mapa pendiente. Calcula la vista CAD y después el mapa.')
+        self.map_legend.clear();self.map_status.setText(_fftr('Mapa pendiente. Calcula la vista CAD y después el mapa.'))
     def hide_map(self,*args):
-        self.remove_map_layer();self.map_visible=False;self.map_status.setText('Mapa oculto. Calcular mapa recupera las muestras si siguen vigentes.')
+        self.remove_map_layer();self.map_visible=False;self.map_status.setText(_fftr('Mapa oculto. Calcular mapa recupera las muestras si siguen vigentes.'))
     def calculate_map(self,*args):
         try:
             for w in self.fields:w.interpretText()
             if self.closed or self.overlay is None:return
             if self.cache is None or self.cache[0]!=self.values():
-                self.map_status.setText('Primero calcula y valida la vista CAD con los parámetros actuales.');return
+                self.map_status.setText(_fftr('Primero calcula y valida la vista CAD con los parámetros actuales.'));return
             if self.map_data is None:
                 from freeform_tools_deviation import measure,face_names
                 from time import perf_counter
@@ -172,7 +173,7 @@ class ReconstructPanel(LocalPanel):
                 self.map_data=(samples,stats,perf_counter()-start)
             self.map_visible=True;self.refresh_map()
         except Exception as exc:
-            self.remove_map_layer();self.map_status.setText('No se pudo calcular el mapa: '+str(exc));report(exc)
+            self.remove_map_layer();self.map_status.setText(_fftr('No se pudo calcular el mapa: '+str(exc)));report(exc)
     def refresh_map(self,*args):
         if self.closed or self.overlay is None or self.map_data is None or not self.map_visible:return
         from freeform_tools_deviation import COLORS,LIMITS,band
@@ -197,10 +198,10 @@ class ReconstructPanel(LocalPanel):
             for j,color in enumerate(COLORS):
                 rgb='#%02x%02x%02x'%tuple(round(255*x) for x in color);txt=('%.3g–%.3g'%(bounds[j],bounds[j+1])) if j<5 else ('&gt; %.3g'%scale)
                 parts.append('<span style="color:%s">■</span> %s'%(rgb,txt))
-            self.map_legend.setText('Distancia en mm: '+' | '.join(parts))
-            self.map_status.setText('%d puntos en %d caras originales (incluye banda adaptada si existe). Máx. %.6g mm; media %.6g mm; RMS %.6g mm. %.2f s. %d distancias refinadas por búsqueda local. Estimación de distancia a la envolvente resultante, no error certificado ni simétrico. Colores sobre el original; desplazamiento visual de los puntos sin cambio CAD.'%(stats['count'],stats['faces'],stats['maximum'],stats['mean'],stats['rms'],seconds,stats['refined']))
+            self.map_legend.setText(_fftr('Distancia en mm: '+' | '.join(parts)))
+            self.map_status.setText(_fftr('%d puntos en %d caras originales (incluye banda adaptada si existe). Máx. %.6g mm; media %.6g mm; RMS %.6g mm. %.2f s. %d distancias refinadas por búsqueda local. Estimación de distancia a la envolvente resultante, no error certificado ni simétrico. Colores sobre el original; desplazamiento visual de los puntos sin cambio CAD.'%(stats['count'],stats['faces'],stats['maximum'],stats['mean'],stats['rms'],seconds,stats['refined'])))
         except Exception as exc:
-            self.remove_map_layer();self.map_status.setText('No se pudo representar el mapa: '+str(exc));report(exc)
+            self.remove_map_layer();self.map_status.setText(_fftr('No se pudo representar el mapa: '+str(exc)));report(exc)
     def calculate(self):
         self.cad.sewing_method=None
         if self.mode.currentIndex()==3:
@@ -221,9 +222,9 @@ class ReconstructPanel(LocalPanel):
                     a,b=i['before_total'],i['after_total'];text='BOP correcto; %d caras conservadas. Simplificadas %d/%d; polos de las caras modificadas %d → %d (−%.2f %%). Interior máximo %.6g mm; perímetro %.6g mm; volumen %.6g %%; %.2f s.'%(i['faces'],i['changed'],i['requested'],a,b,100*(1-b/a),i['error'],i['rim'],i['volume_percent'],i['seconds'])
                     for name,d in i['details'].items():text+='\n%s: %d → %d polos.'%(name,d['before'][0]*d['before'][1],d['after'][0]*d['after'][1])
                     for name,reason in i['skipped'].items():text+='\n%s conservada: %s'%(name,reason)
-                    self.status.setText(text);return
+                    self.status.setText(_fftr(text));return
                 a,b=i['before'],i['after'];da,db=i['degree_before'],i['degree_after'];reduction=100*(1-b[0]*b[1]/(a[0]*a[1]))
-                self.status.setText('BOP correcto; %d caras conservadas. Polos %d × %d → %d × %d (−%.2f %%); grados %d/%d → %d/%d. Interior %.6g mm; perímetro %.6g mm; tangencia %.6g°; volumen %.6g %%; %d muestras; %.2f s. %s. Nudos U/V %d/%d → %d/%d.'%(i['faces'],*a,*b,reduction,*da,*db,i['error'],i['rim'],i['angle'],i['volume_percent'],i['samples'],i['seconds'],i['method'],*i['knots_before'],*i['knots_after']));return
+                self.status.setText(_fftr('BOP correcto; %d caras conservadas. Polos %d × %d → %d × %d (−%.2f %%); grados %d/%d → %d/%d. Interior %.6g mm; perímetro %.6g mm; tangencia %.6g°; volumen %.6g %%; %d muestras; %.2f s. %s. Nudos U/V %d/%d → %d/%d.'%(i['faces'],*a,*b,reduction,*da,*db,i['error'],i['rim'],i['angle'],i['volume_percent'],i['samples'],i['seconds'],i['method'],*i['knots_before'],*i['knots_after'])));return
             text='BOP correcto; caras %d → %d; volumen ordinario del núcleo %.8g → %.8g mm³.'%(i['before'],i['after'],i['volume_before'],i['volume_after'])
             text+=(' Equivalencia booleana y volumen común comprobados.' if i['mode']=='exact' else ' Error interior %.6g mm; perímetro %.6g mm; desviación tangencial %.6g°; resolución de hasta %d polos por dirección.'%(i['error'],i['rim'],i['perimeter_angle'],i['samples']))
             if i['mode'] in ('fit','organic'):text+=' Cresta original %.6g°; transición interna %.6g°; %d muestras originales reutilizadas.'%(i['crease_before'],i['crease_after'],i['sample_hits'])
@@ -242,8 +243,8 @@ class ReconstructPanel(LocalPanel):
                 elif i.get('adaptation_note'):text+='\nSin adaptación; alternativa convencional válida. Motivo: '+i['adaptation_note']
             if getattr(self.cad,'sewing_method',None):text+=' Cosido: '+self.cad.sewing_method+'.'
             t=i['times'];text+='\nTiempo %.2f s (BOP original %.2f; selección %.2f; construcción/cosido %.2f; comprobaciones %.2f; BOP final %.2f).'%(t['total'],t['source'],t['selection'],t['build'],t['geometry'],t['bop'])
-            self.status.setText(text+' Método: '+i['method']+'. Cian: resultado CAD.')
-        except Exception as exc:self.status.setText(str(exc));message(exc);report(exc)
+            self.status.setText(_fftr(text+' Método: '+i['method']+'. Cian: resultado CAD.'))
+        except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
         for w in self.fields:w.interpretText()
         if self.cache is None or self.cache[0]!=self.values():self.check();return False
@@ -258,7 +259,7 @@ class ReconstructPanel(LocalPanel):
         out.addProperty('App::PropertyBool','FFT3DUVEditable','FreeForm Tools 3D').FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
 
 class ReconstructCommand:
-    def GetResources(self):return {'Accel':'J, W','Pixmap':os.path.join(common.ICONS,'reconstruct.svg'),'MenuText':'Unificar / reconstruir caras CAD','ToolTip':'Unifica caras contiguas, reconstruye retículas B-spline y regiones irregulares; simplifica hasta 12 superficies B-spline. J, W.'}
+    def GetResources(self):return {'Accel':'J, W','Pixmap':os.path.join(common.ICONS,'reconstruct.svg'),'MenuText':_fftr('Unificar / reconstruir caras CAD'),'ToolTip':_fftr('Unifica caras contiguas, reconstruye retículas B-spline y regiones irregulares; simplifica hasta 12 superficies B-spline. J, W.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         p=None

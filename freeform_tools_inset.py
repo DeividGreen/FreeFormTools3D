@@ -1,4 +1,5 @@
 """Insert a local face without propagating cuts to neighbouring faces."""
+from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -16,12 +17,12 @@ class InsetPanel(CurvedExtrudePanel):
         self.obj=o; self.doc=o.Document; self.name=name; self.source=checked_shape(o)
         self.points=inset_data(self.source,name)
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
-        self.form=QtWidgets.QWidget(); self.form.setWindowTitle('Inset — insertar cara interior'); layout=QtWidgets.QVBoxLayout(self.form)
-        note=QtWidgets.QLabel('Inserta un contorno paralelo hacia dentro, con margen constante. Solo modifica la cara seleccionada, que debe ser plana, convexa y de aristas rectas, sin agujeros. Conserva el volumen y crea una copia independiente. Después puedes extruir la cara interior con J, E (distancia positiva o negativa).'); note.setWordWrap(True); layout.addWidget(note)
-        self.form.setToolTip((self.form.toolTip()+"\n\n"+note.text()).strip());note.hide()
+        self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Inset — insertar cara interior')); layout=QtWidgets.QVBoxLayout(self.form)
+        note=QtWidgets.QLabel(_fftr('Inserta un contorno paralelo hacia dentro, con margen constante. Solo modifica la cara seleccionada, que debe ser plana, convexa y de aristas rectas, sin agujeros. Conserva el volumen y crea una copia independiente. Después puedes extruir la cara interior con J, E (distancia positiva o negativa).')); note.setWordWrap(True); layout.addWidget(note)
+        self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         row=QtWidgets.QFormLayout(); self.distance=MovePanel.spin(.00001,1e8,1.,' mm',5,.5); self.factor=None
-        row.addRow('Margen interior',self.distance); layout.addLayout(row)
-        self.numbers=QtWidgets.QCheckBox('Mostrar numeración de nuevos vértices'); layout.addWidget(self.numbers)
+        row.addRow(_fftr('Margen interior'),self.distance); layout.addLayout(row)
+        self.numbers=QtWidgets.QCheckBox(_fftr('Mostrar numeración de nuevos vértices')); layout.addWidget(self.numbers)
         self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.distance.valueChanged.connect(self.redraw); self.numbers.toggled.connect(self.redraw)
     def redraw(self,*args):
@@ -36,8 +37,8 @@ class InsetPanel(CurvedExtrudePanel):
                 self.line(layer,[vec(p),vec(q[(i+1)%n])],(1.,.72,.13),3)
                 self.line(layer,[vec(self.points[i]),vec(p)],(.25,.85,.95),2)
             if self.numbers.isChecked(): draw_labels(self.overlay,[v.Point for v in self.source.Vertexes]+[vec(p) for p in q],range(len(self.source.Vertexes),len(self.source.Vertexes)+n))
-            self.status.setText('Se añaden %d caras, %d aristas y %d vértices. Volumen sin cambios. Validación CAD al aceptar.'%(n,2*n,n))
-        except Exception as exc: self.status.setText(str(exc))
+            self.status.setText(_fftr('Se añaden %d caras, %d aristas y %d vértices. Volumen sin cambios. Validación CAD al aceptar.'%(n,2*n,n)))
+        except Exception as exc: self.status.setText(_fftr(str(exc)))
     def accept(self):
         try:
             self.distance.interpretText(); o=self.doc.getObject(self.obj.Name)
@@ -53,7 +54,7 @@ class InsetPanel(CurvedExtrudePanel):
         except Exception as exc: message(exc); report(exc); return False
 
 class InsetCommand:
-    def GetResources(self): return {'Accel':'J, I','Pixmap':os.path.join(common.ICONS,'inset.svg'),'MenuText':'Inset — insertar cara interior','ToolTip':'Crea una cara interior de margen constante y un anillo de caras cuadrangulares, sin propagar cortes ni cambiar el volumen. Para contornos planos curvos se ofrece un Inset por escala; en parches curvos rectangulares, Inset UV experimental. J, E permite extruir o vaciar la nueva cara.'}
+    def GetResources(self): return {'Accel':'J, I','Pixmap':os.path.join(common.ICONS,'inset.svg'),'MenuText':_fftr('Inset — insertar cara interior'),'ToolTip':_fftr('Crea una cara interior de margen constante y un anillo de caras cuadrangulares, sin propagar cortes ni cambiar el volumen. Para contornos planos curvos se ofrece un Inset por escala; en parches curvos rectangulares, Inset UV experimental. J, E permite extruir o vaciar la nueva cara.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
