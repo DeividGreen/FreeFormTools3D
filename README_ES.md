@@ -2,7 +2,7 @@
 
 **Edición directa avanzada, deformación libre y modelado orgánico CAD para FreeCAD.**
 
-[English](README.md) · [Demostraciones](DEMOS_ES.md) · [Guía rápida detallada](GUIA_RAPIDA.md)
+[English](README.md) · [Demostraciones](DEMOS_ES.md) · [Guía rápida detallada](GUIA_RAPIDA.md) · [Manual de usuario](docs/USER_MANUAL_ES.md)
 
 Complemento experimental de modelado directo sobre geometría BRep, sin convertir los sólidos en mallas. Complementa el diseño paramétrico tradicional.
 

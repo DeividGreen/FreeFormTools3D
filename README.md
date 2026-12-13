@@ -6,7 +6,7 @@
 
 Create · Edit · Deform · Transform
 
-[Español](README_ES.md) · [Demonstrations](DEMOS.md) · [Quick start](docs/QUICK_START.md) · [Detailed Spanish guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md)
+[Español](README_ES.md) · [Demonstrations](DEMOS.md) · [Quick start](docs/QUICK_START.md) · [Detailed Spanish guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md) · [User manual](docs/USER_MANUAL.md)
 
 ## See it in action
 
