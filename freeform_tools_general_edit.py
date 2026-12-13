@@ -1,0 +1,196 @@
+"""Reuse the validated MovePanel for general conforming UV patch editing."""
+import math
+import numpy as np
+from time import perf_counter
+from freeform_tools_general_edit_core import linear_parts,edge_deform
+import FreeCAD as App
+import FreeCADGui as Gui
+from freeform_tools_commands import MovePanel,QtWidgets,vec,tup,message,report
+from freeform_tools_curved_object import checked_shape
+from freeform_tools_solid_object import match
+from freeform_tools_solid_selection import selection_nodes
+from freeform_tools_general_edit_object import model,selection_on_refinement,editable_shape
+from freeform_tools_inset_object import save_result
+
+class GeneralPanel(MovePanel):
+    def __init__(self,o,names,mode=0):
+        self.source=editable_shape(o);self.open_surface=not bool(self.source.Solids);self.signature=o.Shape.exportBrepToString();self.model=model(self.source)
+        world=[tuple(p) for p in self.model.points];ids,self.selected_edges=selection_on_refinement(self.source,self.model,names)
+        from freeform_tools_uv_planarity import eligible_rings
+        self.planar_faces=eligible_rings(self.model);self.planarity_full=len(self.planar_faces)==len(self.model.faces);self.planar_rings=list(self.planar_faces.values()) or None;self.planarity_enabled=False
+        self.samples=[];self.cache=None
+        for i,e in enumerate(self.model.edges):
+            self.samples.append(self.model._edge_grid(i,17))
+        super().__init__(o,ids,mode,world_points=world)
+        self.form.setWindowTitle('Editar superficie CAD abierta' if self.open_surface else ('Editar sólido poliédrico CAD' if self.planarity_full else 'Editar superficies CAD — ajuste B-spline'))
+        note=QtWidgets.QLabel('Reconstrucción aproximada de parches curvos UV compatibles de cuatro bordes con aristas compartidas. Las superficies analíticas pueden convertirse en B-spline; las caras planas de cuatro bordes compatibles pueden curvarse; otras deben permanecer planas. Modo directo: no garantiza tangencia. Error objetivo muestreado %.5g mm; BOP obligatorio. Crea una copia independiente.'%self.model.tol);self.form.setToolTip(note.text());self.form.layout().insertWidget(2,note);note.hide()
+        if self.model.source is not self.source:
+            extra=QtWidgets.QLabel('Retícula compatibilizada sin deformar: %d → %d caras. Se añaden cortes exactos para alinear los bordes de las tapas. Solo se guardan al aceptar una edición.'%(len(self.source.Faces),len(self.model.faces)));extra.setWordWrap(True);self.form.layout().insertWidget(3,extra)
+        self.smooth_check=QtWidgets.QCheckBox('Preservar continuidad de superficies (experimental)')
+        self.smooth_check.setChecked(False)
+        if self.model.pole_edges:self.smooth_check.setEnabled(False)
+        self.smooth_check.setToolTip('Campo de deformación 3D común; usa soporte local si detecta amplificación excesiva. Protege tapas planas recortadas no seleccionadas cuando es posible. Refina internamente las muestras U/V sin añadir caras. Comprueba tangencias y aristas originales; puede afectar regiones vecinas. No restaura quiebros previos.')
+        self.form.layout().insertWidget(3,self.smooth_check)
+        if self.model.pole_edges:self.smooth_check.setToolTip('Los parches UV con polos admiten edición directa; la continuidad avanzada todavía no está disponible.')
+        self.smooth_check.toggled.connect(self.smooth_changed)
+        from freeform_tools_constraints_ui import RestrictionPanel
+        self.restrictions=RestrictionPanel(self,self.source,self.form.layout())
+        if self.planar_rings is not None:
+            group=QtWidgets.QGroupBox('Preservación de planitud');layout=QtWidgets.QVBoxLayout(group)
+            self.planarity_check=QtWidgets.QCheckBox('Preservar planitud (desplazamiento)' if self.planarity_full else 'Preservar caras inicialmente planas (%d/%d)'%(len(self.planar_faces),len(self.model.faces)));layout.addWidget(self.planarity_check)
+            self.planarity_scope=QtWidgets.QComboBox();self.planarity_scope.addItems(['Todo el sólido','Vecinos por arista']);layout.addWidget(self.planarity_scope);self.planarity_scope.setEnabled(False)
+            note=QtWidgets.QLabel('Verde: nodos ajustados. Conserva las caras inicialmente planas de aristas rectas; no obliga a aplanar las caras curvas. Solo traslación, sin restricciones por ejes ni edición proporcional.');note.setWordWrap(True);layout.addWidget(note)
+            group.setToolTip(note.text());note.hide();self.form.layout().insertWidget(4,group);self.planarity_check.toggled.connect(self.toggle_planarity);self.planarity_scope.currentIndexChanged.connect(self.change_planarity_scope)
+        else:
+            note=QtWidgets.QLabel('Planitud: ninguna cara de contorno recto compatible.');note.setWordWrap(True);self.form.layout().insertWidget(4,note)
+        if self.planarity_full and not self.open_surface and self.model.source is self.source:
+            self.merge_check=QtWidgets.QCheckBox('Fusionar nodos coincidentes (aristas conectadas)');self.merge_check.setToolTip('Opcional. La referencia fija la coordenada del eje; no tiene que ser el destino de fusión. Fusiona parejas seleccionadas/no seleccionadas que coincidan en XYZ y compartan arista original. Puede eliminar caras degeneradas. Exige caras planas y BOP correcto.');self.snap_options.layout().addRow(self.merge_check);self.merge_check.toggled.connect(self.merge_changed)
+        b=QtWidgets.QPushButton('Calcular vista CAD y validar');b.clicked.connect(self.check);self.form.layout().addWidget(b)
+    def merge_pair(self):
+        if not (getattr(self,'merge_check',None) is not None and self.merge_check.isChecked() and self.vertex_snap.isChecked() and self.snap_lock is not None):return None
+        if self.radius>0 or self.smooth() or self.restrictions.names or any(abs(a)>1e-10 for a in self.angles) or any(abs(f-1)>1e-10 for f in self.factors):return None
+        if self.snap_anchor_lock!=self.snap_anchor.currentData():return None
+        return int(self.snap_anchor_lock),int(self.snap_lock)
+    def merge_changed(self,*args):
+        self.cache=None;self.redraw()
+        if self.snap_lock is not None:
+            try:self.snap_feedback()
+            except ValueError as exc:self.snap_note.setText(str(exc))
+    def planar_points(self,target=None):
+        from freeform_tools_uv_planarity import solve
+        if self.radius>0 or any(abs(a)>1e-10 for a in self.angles) or any(abs(f-1)>1e-10 for f in self.factors):raise ValueError('La planitud admite solo desplazamientos sin edición proporcional.')
+        target=self.target if target is None else target
+        return solve(self.model.points,self.planar_rings,self.indices,tup(target-self.origin),'all' if self.planarity_scope.currentIndex()==0 else 'neighbors',locked=(() if getattr(self,'snap_lock',None) is None else (self.snap_lock,)),merge_pair=self.merge_pair())
+    def toggle_planarity(self,checked):
+        self.drag=None
+        if checked:
+            try:
+                if self.restrictions.names:raise ValueError('Libera primero las restricciones geométricas por ejes.')
+                self.planar_points()
+            except ValueError as exc:
+                old=self.planarity_check.blockSignals(True);self.planarity_check.setChecked(False);self.planarity_check.blockSignals(old);message(exc);return
+            self.smooth_check.setChecked(False)
+        self.planarity_enabled=bool(checked);self.cache=None
+        if checked:self.tabs.setCurrentIndex(0)
+        for i in (1,2):self.tabs.setTabEnabled(i,not checked)
+        for w in (self.proportional,self.radius_field,self.falloff_field,self.smooth_check,self.restrictions.group):w.setEnabled(not checked)
+        self.planarity_scope.setEnabled(checked);self.redraw()
+    def change_planarity_scope(self,index):
+        if not self.planarity_enabled:return
+        try:self.planar_points()
+        except ValueError as exc:
+            old=self.planarity_scope.blockSignals(True);self.planarity_scope.setCurrentIndex(1-index);self.planarity_scope.blockSignals(old);message(exc);return
+        self.cache=None;self.drag=None;self.redraw()
+    def restrictions_changed(self):
+        self.cache=None;self.drag=None
+        active=bool(self.restrictions.names)
+        if active:self.smooth_check.setChecked(True)
+        self.smooth_check.setEnabled(not active);self.redraw()
+        self.status.setText('Restricciones activas: modo suave obligatorio. La transición puede reducir la transformación solicitada.' if active else 'Restricciones liberadas.')
+    def mouse(self,cb):
+        r=getattr(self,'restrictions',None)
+        if r is not None and r.pick.isChecked():return
+        return super().mouse(cb)
+    def raw_points(self):return super().preview_points()
+    def preview_points(self,target=None):
+        if self.planarity_enabled:return [vec(tuple(p)) for p in self.planar_points(target)]
+        pts=super().preview_points(target)
+        r=getattr(self,'restrictions',None)
+        if r is not None and r.names:
+            return [vec(tuple(p)) for p in r.mask.apply(self.model.points,np.asarray([tup(p) for p in pts]))]
+        return pts
+    def smooth(self):
+        return hasattr(self,'smooth_check') and self.smooth_check.isChecked()
+    def smooth_changed(self,*args):
+        self.cache=None;self.drag=None;self.redraw()
+        self.status.setText('Modo suave: las uniones se comprueban al validar.' if self.smooth() else 'Modo directo: edición localizada.')
+    def draw_geometry(self,pts):
+        if self.planarity_enabled:
+            delta=np.asarray([tup(p) for p in pts])-self.model.points;zero=np.zeros((len(pts),3,3))
+            for k,(i,j) in enumerate(self.model.ends):
+                path=[pts[i],pts[j]] if self.planarity_full else [vec(tuple(p)) for p in edge_deform(np.asarray(self.samples[k]),np.linspace(0,1,33),self.model.points,delta,zero,(i,j))]
+                self.line(self.overlay,path,(1.,.55,.12) if k in self.selected_edges else (1.,.78,.13),4 if k in self.selected_edges else 2)
+            for i,p in enumerate(pts):
+                if i not in self.indices and math.dist(tup(p),self.world_coords[i])>1e-8:self.sphere(self.overlay,p,self.scale*.036,(.2,.95,.35))
+            return
+        linear=self.linear();r=getattr(self,'restrictions',None);active=r is not None and bool(r.names);delta=np.asarray([tup(p) for p in (self.raw_points() if active else pts)])-self.model.points
+        field=None
+        if self.smooth():
+            try:
+                field,_=self.model.smooth_field(delta)
+                if active:field=r.mask.wrap(field)
+            except ValueError as exc:self.status.setText(str(exc));return
+        for k,(ids,samples) in enumerate(zip(self.model.ends,self.samples)):
+            q=np.asarray(samples)
+            path=[vec(tuple(p)) for p in (field(q) if field is not None else edge_deform(q,np.linspace(0,1,33),self.model.points,delta,linear,ids))]
+            self.line(self.overlay,path,(1.,.55,.12) if k in self.selected_edges else (1.,.78,.13),4 if k in self.selected_edges else 2)
+        if active:r.draw(self.overlay)
+    def linear(self):
+        return linear_parts(self.world_coords,self.indices,self.angles,self.factors,self.radius,self.falloff)
+    def calculate(self):
+        for field in self.fields+self.relative_fields+self.angle_fields+self.scale_fields+[self.radius_field]:field.interpretText()
+        pair=self.merge_pair()
+        if pair is not None:
+            from freeform_tools_snap import coincident_pair
+            from freeform_tools_merge import build as merge_build
+            pts=tuple(tup(p) for p in self.preview_points())
+            if coincident_pair(pts):
+                key=('merge',pts,pair)
+                if self.cache is None or self.cache[0]!=key:
+                    result,info=merge_build(self.model,pts,*pair,selected=self.indices);self.cache=(key,result,info)
+                return pts,self.cache[1],self.cache[2]
+        if self.planarity_enabled:
+            from freeform_tools_uv_planarity import build,build_partial
+            pts=tuple(tup(p) for p in self.preview_points());key=('planarity',pts)
+            if self.cache is None or self.cache[0]!=key:
+                s,info=build(self.model,pts) if self.planarity_full else build_partial(self.model,pts,self.planar_faces);self.cache=(key,s,info)
+            return pts,self.cache[1],self.cache[2]
+        pts=tuple(tup(p) for p in self.raw_points())
+        linear=self.linear();r=self.restrictions;key=(pts,linear.tobytes(),self.smooth(),r.key())
+        if self.cache is None or self.cache[0]!=key:
+            started=perf_counter();hits=self.model.sample_hits
+            if r.names:
+                from freeform_tools_constraints_object import verify
+                delta=np.asarray(pts)-self.model.points
+                if np.max(np.abs(delta))<1e-10:raise ValueError('Desplaza algún elemento no fijado.')
+                field,_=self.model.smooth_field(delta);field=r.mask.wrap(field)
+                if np.max(np.abs(field(self.model.points)-self.model.points))<1e-10:raise ValueError('Los elementos seleccionados están inmovilizados. Reduce la transición o libera restricciones.')
+                s,info=self.model.build_modifier(field,'restricted');info['fixed_error']=verify(self.source,s,r.names,self.model.tol,field)
+            else:s,info=self.model.build(pts,linear,smooth=self.smooth())
+            info.update(elapsed=perf_counter()-started,source_cache_hits=self.model.sample_hits-hits)
+            self.cache=(key,s,info)
+        return pts,self.cache[1],self.cache[2]
+    def check(self):
+        try:
+            _,s,info=self.calculate();self.redraw()
+            text='BOP correcto; %d caras; error de ajuste muestreado %.6g mm.'%(len(s.Faces),info['error'])
+            if 'min_samples' in info:text+=' Ajuste adaptativo: %d–%d muestras de interpolación por eje; %d puntos de muestreo previstos.'%(info['min_samples'],info['samples'],info['sample_points'])
+            elif info.get('merged'):text+=' Fusión válida: %d vértices y %d caras menos; caras planas.'%(info['merged_count'],info['removed_faces'])
+            elif info.get('planarity'):text+=' Todas las caras conservan la planitud; aristas rectas.'
+            elif 'planarity_partial' in info:text+=' %d caras inicialmente planas verificadas.'%info['planarity_partial']
+            else:text+=' %d muestras/eje.'%info['samples']
+            if 'field_mode' in info:text+=' Campo: %s.'%({'local':'local estabilizado','restricted':'con restricciones'}.get(info['field_mode'],'global'))
+            if 'max_angle' in info:text+=' Uniones suaves: %d; aristas protegidas: %d; desviación tangencial máxima %.3f°.'%(info['smooth_edges'],info['sharp_edges'],info['max_angle'])
+            if 'fixed_error' in info:text+=' Desviación fija muestreada: %.6g mm.'%info['fixed_error']
+            if 'source_recovery_error' in info:text+=' Reconstrucción previa validada; error muestreado %.6g mm.'%info['source_recovery_error']
+            if 'elapsed' in info:text+=' Cálculo y validación: %.2f s; %d rejillas originales reutilizadas.'%(info['elapsed'],info['source_cache_hits'])
+            self.status.setText(text)
+        except Exception as exc:self.status.setText(str(exc));message(exc);report(exc)
+    def accept(self):
+        try:
+            o=self.doc.getObject(self.obj.Name)
+            if o is None or App.ActiveDocument!=self.doc or o.Shape.exportBrepToString()!=self.signature:raise ValueError('La geometría original cambió durante la edición.')
+            pts,s,info=self.calculate()
+            if s is not self.model.source:
+                self.doc.openTransaction('FreeForm Tools 3D: editar subdivisiones CAD')
+                try:
+                    out=save_result(self.doc,o,s,' — Fusión de vértices' if info.get('merged') else (' — Edición superficie' if self.open_surface else ' — Edición UV'));out.addProperty('App::PropertyBool','FFT3DUVEditable','FreeForm Tools 3D').FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
+                    out.addProperty('App::PropertyFloat','FFT3DSampledError','FreeForm Tools 3D').FFT3DSampledError=info['error'];out.setEditorMode('FFT3DSampledError',1)
+                    if 'max_angle' in info:
+                        out.addProperty('App::PropertyFloat','FFT3DMaxTangentAngle','FreeForm Tools 3D').FFT3DMaxTangentAngle=info['max_angle'];out.setEditorMode('FFT3DMaxTangentAngle',1)
+                        out.addProperty('App::PropertyBool','FFT3DSmoothEdit','FreeForm Tools 3D').FFT3DSmoothEdit=True;out.setEditorMode('FFT3DSmoothEdit',1)
+                    self.doc.recompute();self.doc.commitTransaction()
+                except Exception:self.doc.abortTransaction();self.doc.recompute();raise
+                Gui.Selection.clearSelection();Gui.Selection.addSelection(out)
+            self.cleanup();Gui.Control.closeDialog();return True
+        except Exception as exc:message(exc);report(exc);return False
