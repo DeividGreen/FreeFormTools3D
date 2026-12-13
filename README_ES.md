@@ -2,9 +2,17 @@
 
 **Edición directa avanzada, deformación libre y modelado orgánico CAD para FreeCAD.**
 
-[English](README.md) · [Guía rápida detallada](GUIA_RAPIDA.md)
+[English](README.md) · [Demostraciones](DEMOS_ES.md) · [Guía rápida detallada](GUIA_RAPIDA.md)
 
 Complemento experimental de modelado directo sobre geometría BRep, sin convertir los sólidos en mallas. Complementa el diseño paramétrico tradicional.
+
+## El workbench en acción
+
+**Jaula de deformación libre (FFD)** — transforma una esfera CAD desplazando, girando y escalando nodos de la jaula.
+
+![Demostración de la jaula de deformación en FreeCAD](media/demos/01-ffd-cage.gif)
+
+[Abrir MP4](media/demos/01-ffd-cage.mp4) · [Ver las seis demostraciones](DEMOS_ES.md)
 
 ## Herramientas
 

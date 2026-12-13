@@ -6,7 +6,15 @@
 
 Create · Edit · Deform · Transform
 
-[Español](README_ES.md) · [Quick start](docs/QUICK_START.md) · [Detailed Spanish guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md)
+[Español](README_ES.md) · [Demonstrations](DEMOS.md) · [Quick start](docs/QUICK_START.md) · [Detailed Spanish guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md)
+
+## See it in action
+
+**Freeform deformation cage (FFD)** — reshape a CAD sphere by moving, rotating and scaling cage nodes.
+
+![Freeform deformation cage demonstration in FreeCAD](media/demos/01-ffd-cage.gif)
+
+[Open MP4](media/demos/01-ffd-cage.mp4) · [Explore all six demonstrations](DEMOS.md)
 
 ## What is it?
 
