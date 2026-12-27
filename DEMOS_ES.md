@@ -2,9 +2,69 @@
 
 [Inicio](README_ES.md) · [English](DEMOS.md)
 
-Grabaciones reales del workbench en FreeCAD. Los GIF se han recortado o acelerado; los MP4 conservan la velocidad original de los fragmentos.
+Grabaciones reales del workbench en FreeCAD. Los nuevos vídeos de la versión 0.29.82 se han acelerado para facilitar su visualización; sus GIF son vistas previas más compactas. Los MP4 anteriores conservan la velocidad original de los fragmentos.
 
-## Jaula de deformación libre (FFD)
+## Novedades de la versión 0.29.82
+
+### Flexión Bend con extremos protegidos
+
+Dos ejemplos: flexionar un tubo con bridas y redondear después una arista; a continuación, flexionar un cono conservando sus extremos.
+
+![Flexión Bend con extremos protegidos](media/demos/07-bend-protected-ends.gif)
+
+[Abrir MP4](media/demos/07-bend-protected-ends.mp4)
+
+### Jaula FFD avanzada
+
+Deformar un sólido CAD mediante una jaula y un grupo rígido protegido.
+
+![Jaula FFD avanzada](media/demos/08-advanced-ffd-cage.gif)
+
+[Abrir MP4](media/demos/08-advanced-ffd-cage.mp4)
+
+### Torsión y flexión
+
+Deformación libre de una torre de ajedrez con cuatro columnas.
+
+![Torsión y flexión](media/demos/09-twist-and-bend.gif)
+
+[Abrir MP4](media/demos/09-twist-and-bend.mp4)
+
+### Modelado directo de mallas
+
+De una esfera a un casco orgánico: deformación mediante jaula y edición interactiva de la malla.
+
+![Modelado directo de mallas](media/demos/10-mesh-modeling.gif)
+
+[Abrir MP4](media/demos/10-mesh-modeling.mp4)
+
+### Reconstrucción de mallas a BRep
+
+Reconocer regiones de superficie y generar un sólido CAD a partir de una malla. La espera de cálculo se ha abreviado; el vídeo no mide el rendimiento en tiempo real.
+
+![Reconstrucción de mallas a BRep](media/demos/11-mesh-to-brep.gif)
+
+[Abrir MP4](media/demos/11-mesh-to-brep.mp4)
+
+### Corte interactivo desde el visor
+
+Dibujar un contorno de corte en el visor 3D y separar las partes resultantes de un sólido CAD.
+
+![Corte interactivo desde el visor](media/demos/12-viewport-cut.gif)
+
+[Abrir MP4](media/demos/12-viewport-cut.mp4)
+
+### Inset curvo y extrusión
+
+Crear un inset sobre una cara curva y extruir la región seleccionada para generar un nuevo relieve.
+
+![Inset curvo y extrusión](media/demos/13-curved-inset-extrusion.gif)
+
+[Abrir MP4](media/demos/13-curved-inset-extrusion.mp4)
+
+## Demostraciones anteriores
+
+### Jaula de deformación libre (FFD)
 
 Desplazar, girar y escalar nodos de la jaula para transformar una esfera CAD.
 
@@ -12,7 +72,7 @@ Desplazar, girar y escalar nodos de la jaula para transformar una esfera CAD.
 
 [Abrir MP4](media/demos/01-ffd-cage.mp4)
 
-## Edición directa CAD
+### Edición directa CAD
 
 Transformar directamente vértices y aristas de un sólido.
 
@@ -20,7 +80,7 @@ Transformar directamente vértices y aristas de un sólido.
 
 [Abrir MP4](media/demos/02-direct-cad-editing.mp4)
 
-## Snapping y fusión de vértices
+### Snapping y fusión de vértices
 
 Alinear un sólido escalonado y fusionar vértices coincidentes.
 
@@ -28,7 +88,7 @@ Alinear un sólido escalonado y fusionar vértices coincidentes.
 
 [Abrir MP4](media/demos/03-snapping-and-merge.mp4)
 
-## Modelado orgánico
+### Modelado orgánico
 
 Combinar subdivisión UV, inset curvo y extrusión suave.
 
@@ -36,7 +96,7 @@ Combinar subdivisión UV, inset curvo y extrusión suave.
 
 [Abrir MP4](media/demos/04-organic-modeling.mp4)
 
-## Torsión de sólidos
+### Torsión de sólidos
 
 Aplicar torsión a sólidos compatibles, incluida una estructura de columnas.
 
@@ -44,11 +104,10 @@ Aplicar torsión a sólidos compatibles, incluida una estructura de columnas.
 
 [Abrir MP4](media/demos/05-solid-twist.mp4)
 
-## Edición de superficies y offsets
+### Edición de superficies y offsets
 
 Copiar una cara curva, crear un offset y editar su geometría.
 
 ![Edición de superficies y offsets](media/demos/06-surface-offset-editing.gif)
 
 [Abrir MP4](media/demos/06-surface-offset-editing.mp4)
-

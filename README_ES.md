@@ -6,13 +6,13 @@
 
 ## El workbench en acción
 
-**Jaula de deformación libre (FFD)** — transforma una esfera CAD desplazando, girando y escalando nodos de la jaula.
+**Modelado directo de mallas** — transforma una esfera en un casco orgánico mediante la jaula de deformación y la edición interactiva de la malla.
 
-![Demostración de la jaula de deformación en FreeCAD](media/demos/01-ffd-cage.gif)
+![Demostración del modelado directo de mallas en FreeCAD](media/demos/10-mesh-modeling.gif)
 
-[Abrir MP4](media/demos/01-ffd-cage.mp4) · [Ver la galería de demostraciones](DEMOS_ES.md)
+[Abrir MP4](media/demos/10-mesh-modeling.mp4) · [Ver las 13 demostraciones](DEMOS_ES.md)
 
-La galería y el manual ilustrado corresponden a la anterior versión pública. Para las nuevas herramientas, consulta la [guía de herramientas actualizada](GUIA_RAPIDA.md) y el [historial de cambios](CHANGELOG.md).
+La galería incluye siete demostraciones nuevas de la versión 0.29.82. El manual ilustrado corresponde a la anterior versión pública; para las nuevas herramientas, consulta la [guía de herramientas actualizada](GUIA_RAPIDA.md) y el [historial de cambios](CHANGELOG.md).
 
 ## Versión pública 0.29.82
 

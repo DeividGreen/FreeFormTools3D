@@ -2,9 +2,69 @@
 
 [Home](README.md) · [Español](DEMOS_ES.md)
 
-Real recordings of the workbench in FreeCAD. GIFs are shortened or accelerated for browsing; MP4 clips retain the recorded speed of the selected excerpts.
+Real recordings of the workbench in FreeCAD. The new v0.29.82 videos are accelerated for easier viewing; their GIFs are compact previews. Earlier MP4 clips retain the original speed of the selected excerpts.
 
-## Freeform deformation cage (FFD)
+## New in version 0.29.82
+
+### Bend with protected ends
+
+Two examples: bend a flanged tube and round an edge afterwards; then bend a cone while preserving its end regions.
+
+![Bend with protected ends](media/demos/07-bend-protected-ends.gif)
+
+[Open MP4](media/demos/07-bend-protected-ends.mp4)
+
+### Advanced FFD cage
+
+Deform a CAD solid with cage controls and a protected rigid group.
+
+![Advanced FFD cage](media/demos/08-advanced-ffd-cage.gif)
+
+[Open MP4](media/demos/08-advanced-ffd-cage.mp4)
+
+### Twist and bend
+
+Freeform deformation of a four-column chess rook.
+
+![Twist and bend](media/demos/09-twist-and-bend.gif)
+
+[Open MP4](media/demos/09-twist-and-bend.mp4)
+
+### Direct mesh modeling
+
+From a sphere to an organic helmet: cage deformation and interactive mesh editing.
+
+![Direct mesh modeling](media/demos/10-mesh-modeling.gif)
+
+[Open MP4](media/demos/10-mesh-modeling.mp4)
+
+### Mesh-to-BRep reconstruction
+
+Recognize surface regions and generate a CAD solid from a mesh. The calculation wait is shortened in this clip; it is not a real-time benchmark.
+
+![Mesh-to-BRep reconstruction](media/demos/11-mesh-to-brep.gif)
+
+[Open MP4](media/demos/11-mesh-to-brep.mp4)
+
+### Interactive viewport cutting
+
+Draw a cutting contour in the 3D viewport and separate the resulting parts of a CAD solid.
+
+![Interactive viewport cutting](media/demos/12-viewport-cut.gif)
+
+[Open MP4](media/demos/12-viewport-cut.mp4)
+
+### Curved inset and extrusion
+
+Inset a curved face and extrude the selected region to create a new surface feature.
+
+![Curved inset and extrusion](media/demos/13-curved-inset-extrusion.gif)
+
+[Open MP4](media/demos/13-curved-inset-extrusion.mp4)
+
+## Earlier demonstrations
+
+### Freeform deformation cage (FFD)
 
 Move, rotate and scale cage nodes to reshape a CAD sphere.
 
@@ -12,7 +72,7 @@ Move, rotate and scale cage nodes to reshape a CAD sphere.
 
 [Open MP4](media/demos/01-ffd-cage.mp4)
 
-## Direct CAD editing
+### Direct CAD editing
 
 Transform vertices and edges of a solid directly.
 
@@ -20,7 +80,7 @@ Transform vertices and edges of a solid directly.
 
 [Open MP4](media/demos/02-direct-cad-editing.mp4)
 
-## Snapping and vertex merging
+### Snapping and vertex merging
 
 Align a stepped solid and merge coincident vertices.
 
@@ -28,7 +88,7 @@ Align a stepped solid and merge coincident vertices.
 
 [Open MP4](media/demos/03-snapping-and-merge.mp4)
 
-## Organic modeling
+### Organic modeling
 
 Combine UV subdivision, curved inset and smooth extrusion.
 
@@ -36,7 +96,7 @@ Combine UV subdivision, curved inset and smooth extrusion.
 
 [Open MP4](media/demos/04-organic-modeling.mp4)
 
-## Solid twist
+### Solid twist
 
 Apply twist to compatible solids, including a column structure.
 
@@ -44,11 +104,10 @@ Apply twist to compatible solids, including a column structure.
 
 [Open MP4](media/demos/05-solid-twist.mp4)
 
-## Surface and offset editing
+### Surface and offset editing
 
 Copy a curved face, create an offset and edit its geometry.
 
 ![Surface and offset editing](media/demos/06-surface-offset-editing.gif)
 
 [Open MP4](media/demos/06-surface-offset-editing.mp4)
-
