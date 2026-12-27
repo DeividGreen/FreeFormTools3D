@@ -47,6 +47,16 @@ Requiere Part, Draft, Qt/PySide, Pivy y NumPy en el entorno Python de FreeCAD. N
 
 El desarrollador utiliza FreeCAD 26.3 en Windows; también se han ejecutado pruebas seleccionadas en FreeCAD 1.0/Linux. No están validadas exhaustivamente todas las plataformas y versiones.
 
+## Privacidad, herramientas externas y seguridad
+
+El modelado, reconocimiento, reconstrucción y reparación de mallas se realizan localmente. El workbench no implementa telemetría ni sube documentos CAD o mallas a servicios remotos.
+
+La unión opcional de envolventes puede utilizar una instalación local existente de OpenSCAD. Si no está disponible, en Windows x64 el panel de reparación puede ofrecer la descarga del ZIP portátil oficial de OpenSCAD 2021.01 (aproximadamente 21 MB) desde `https://files.openscad.org/`. Solo se realiza la petición previa confirmación expresa; se transmiten los metadatos habituales de la conexión HTTP al servidor de descarga, no los datos de las piezas. El instalador comprueba el tamaño y SHA-256 del archivo, rechaza rutas ZIP inseguras y verifica el ejecutable local antes de marcar la instalación como lista. Guarda los archivos extraídos bajo el directorio de datos de usuario de FreeCAD, en `FreeFormTools3D/engines/OpenSCAD/`. La descarga es opcional; rechazarla no impide usar las demás herramientas. OpenSCAD procesa archivos STL temporales locales durante la unión.
+
+NumPy es obligatorio. SciPy, Shapely, VTK y Manifold se emplean en determinados algoritmos opcionales cuando están disponibles en el entorno de FreeCAD; el workbench no instala por sí mismo estos paquetes Python. Algunas estrategias avanzadas de reparación no están disponibles sin sus dependencias correspondientes.
+
+Para comunicar una posible vulnerabilidad, consulta [SECURITY.md](SECURITY.md). Para incidencias normales de modelado, utiliza el gestor de incidencias del repositorio.
+
 ## Uso, idioma y soporte
 
 La interfaz se muestra en español o inglés según el idioma de FreeCAD (reiniciar tras cambiarlo). Algunos mensajes técnicos permanecen en español.

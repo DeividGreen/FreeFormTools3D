@@ -61,6 +61,16 @@ Requires the FreeCAD Python environment with Part, Draft, Qt/PySide, Pivy and Nu
 
 The developer uses FreeCAD 26.3 on Windows; selected automated and native checks also ran on FreeCAD 1.0/Linux. Other versions and platforms are not comprehensively validated.
 
+## Privacy, external tools and security
+
+Modeling, mesh recognition, reconstruction and repair take place locally. The workbench does not implement telemetry or upload CAD documents or meshes to a remote service.
+
+The optional mesh-shell union can use an existing local OpenSCAD installation. If none is available, on Windows x64 the repair panel may offer to download the official portable OpenSCAD 2021.01 archive (approximately 21 MB) from `https://files.openscad.org/`. The request is made only after explicit confirmation; it sends ordinary HTTP connection metadata to the download host, not model data. The installer checks the pinned archive size and SHA-256, rejects unsafe ZIP paths, and verifies the local executable before marking the installation ready. It stores the extracted files below FreeCAD's user-data directory, in `FreeFormTools3D/engines/OpenSCAD/`. The download is optional and declining it does not prevent use of the other tools. OpenSCAD processes temporary local STL files for the union operation.
+
+NumPy is required. SciPy, Shapely, VTK and Manifold are used by selected optional algorithms when available in FreeCAD's environment; the workbench does not install these Python packages itself. Some advanced repair strategies are unavailable without their corresponding dependencies.
+
+For a suspected security vulnerability, see [SECURITY.md](SECURITY.md). For normal modeling problems use the repository's issue tracker.
+
 ## Language and feedback
 
 The interface follows FreeCAD's language: Spanish for Spanish and English otherwise. Restart FreeCAD after changing it. Some technical messages remain in Spanish.
