@@ -1,0 +1,605 @@
+{
+  "baseline_0.29.28": {
+    "dev_cone_clip.npz": {
+      "case": "dev_cone_clip.npz",
+      "ok": true,
+      "source_triangles": 640,
+      "faces": 228,
+      "types": {
+        "BSplineSurface": 228
+      },
+      "strategy": "adaptive",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.2871605077914235,
+      "rev": 0.0625054969374411,
+      "seconds": 70.13131956999996,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_cross_cylinders.npz": {
+      "case": "dev_cross_cylinders.npz",
+      "ok": true,
+      "source_triangles": 602,
+      "faces": 168,
+      "types": {
+        "Cylinder": 2,
+        "Plane": 166
+      },
+      "strategy": "hybrid_regional",
+      "bop": "passed",
+      "facet_count": 163,
+      "fwd": 0.01797091126607377,
+      "rev": 0.008644463095608144,
+      "seconds": 22.17960456799983,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_oblique_bore.npz": {
+      "case": "dev_oblique_bore.npz",
+      "ok": true,
+      "source_triangles": 332,
+      "faces": 7,
+      "types": {
+        "Cylinder": 1,
+        "Plane": 6
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.002701173315793979,
+      "rev": 0.002690844656244566,
+      "seconds": 3.1154164679999212,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_rectangular_multi.npz": {
+      "case": "dev_rectangular_multi.npz",
+      "ok": true,
+      "source_triangles": 44,
+      "faces": 15,
+      "types": {
+        "Plane": 15
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.0,
+      "rev": 0.0,
+      "seconds": 0.3221466889999647,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_cone_bore.npz": {
+      "status": "no result completed in this environment"
+    },
+    "holdout_crossed_bores.npz": {
+      "case": "holdout_crossed_bores.npz",
+      "ok": true,
+      "source_triangles": 2018,
+      "faces": 7,
+      "types": {
+        "Cylinder": 5,
+        "Plane": 2
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.01770983032847195,
+      "rev": 0.011075832204860988,
+      "seconds": 26.55460942899981,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_holes_and_bosses.npz": {
+      "case": "holdout_holes_and_bosses.npz",
+      "ok": true,
+      "source_triangles": 1140,
+      "faces": 12,
+      "types": {
+        "Plane": 8,
+        "Cylinder": 4
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.0050354524241633175,
+      "rev": 0.005034640872155422,
+      "seconds": 7.201920000999962,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_noncoaxial_steps.npz": {
+      "case": "holdout_noncoaxial_steps.npz",
+      "ok": true,
+      "source_triangles": 608,
+      "faces": 12,
+      "types": {
+        "Cylinder": 4,
+        "Plane": 8
+      },
+      "strategy": "hybrid_regional",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.012304372475345932,
+      "rev": 0.012240315566894899,
+      "seconds": 11.067335264000121,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_sphere_bore.npz": {
+      "case": "holdout_sphere_bore.npz",
+      "ok": true,
+      "source_triangles": 5024,
+      "faces": 5024,
+      "types": {
+        "Plane": 5024
+      },
+      "strategy": "faceted_exact",
+      "bop": "passed",
+      "facet_count": 5024,
+      "fwd": 1.3742479376688266e-14,
+      "rev": 1.3295318986390928e-15,
+      "seconds": 236.1444551579998,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_torus_cut.npz": {
+      "case": "holdout_torus_cut.npz",
+      "ok": true,
+      "source_triangles": 12720,
+      "faces": 1015,
+      "types": {
+        "Plane": 1015
+      },
+      "strategy": "hybrid_plane_refit",
+      "bop": "passed",
+      "facet_count": 1014,
+      "fwd": 0.1087727674250637,
+      "rev": 0.1314408349823469,
+      "seconds": 190.98171006999996,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    }
+  },
+  "beta_0.29.29": {
+    "dev_cone_clip.npz": {
+      "case": "dev_cone_clip.npz",
+      "ok": true,
+      "source_triangles": 640,
+      "faces": 4,
+      "types": {
+        "Plane": 3,
+        "Cone": 1
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.09458321593599145,
+      "rev": 0.07026641839960067,
+      "seconds": 2.564242897999975,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_cross_cylinders.npz": {
+      "case": "dev_cross_cylinders.npz",
+      "ok": true,
+      "source_triangles": 602,
+      "faces": 5,
+      "types": {
+        "Plane": 3,
+        "Cylinder": 2
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.01797132126607377,
+      "rev": 0.0177107994701344,
+      "seconds": 3.8837682809999023,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_oblique_bore.npz": {
+      "case": "dev_oblique_bore.npz",
+      "ok": true,
+      "source_triangles": 332,
+      "faces": 7,
+      "types": {
+        "Cylinder": 1,
+        "Plane": 6
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.002701173315793979,
+      "rev": 0.002690844656244566,
+      "seconds": 3.228248318999931,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "dev_rectangular_multi.npz": {
+      "case": "dev_rectangular_multi.npz",
+      "ok": true,
+      "source_triangles": 44,
+      "faces": 15,
+      "types": {
+        "Plane": 15
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.0,
+      "rev": 0.0,
+      "seconds": 0.20364997000001495,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_cone_bore.npz": {
+      "case": "holdout_cone_bore.npz",
+      "ok": true,
+      "source_triangles": 1074,
+      "faces": 4,
+      "types": {
+        "Plane": 2,
+        "Cone": 1,
+        "Cylinder": 1
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.08136574195164405,
+      "rev": 0.07552262930550256,
+      "seconds": 7.5053872319999755,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_crossed_bores.npz": {
+      "case": "holdout_crossed_bores.npz",
+      "ok": true,
+      "source_triangles": 2018,
+      "faces": 7,
+      "types": {
+        "Cylinder": 5,
+        "Plane": 2
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.01770983032847195,
+      "rev": 0.011075832204860988,
+      "seconds": 22.53502467699991,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_holes_and_bosses.npz": {
+      "case": "holdout_holes_and_bosses.npz",
+      "ok": true,
+      "source_triangles": 1140,
+      "faces": 12,
+      "types": {
+        "Plane": 8,
+        "Cylinder": 4
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.0050354524241633175,
+      "rev": 0.005034640872155422,
+      "seconds": 7.71596392399988,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_noncoaxial_steps.npz": {
+      "case": "holdout_noncoaxial_steps.npz",
+      "ok": true,
+      "source_triangles": 608,
+      "faces": 10,
+      "types": {
+        "Plane": 8,
+        "Cylinder": 2
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.012304782475345931,
+      "rev": 0.012268505933973696,
+      "seconds": 7.164047069999924,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_sphere_bore.npz": {
+      "case": "holdout_sphere_bore.npz",
+      "ok": true,
+      "source_triangles": 5024,
+      "faces": 2,
+      "types": {
+        "Sphere": 1,
+        "Cylinder": 1
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.04998320189489658,
+      "rev": 0.03977001522448185,
+      "seconds": 20.63015899900006,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "holdout_torus_cut.npz": {
+      "case": "holdout_torus_cut.npz",
+      "ok": true,
+      "source_triangles": 12720,
+      "faces": 1015,
+      "types": {
+        "Plane": 1015
+      },
+      "strategy": "hybrid_plane_refit",
+      "bop": "passed",
+      "facet_count": 1014,
+      "fwd": 0.1087727674250637,
+      "rev": 0.1314408349823469,
+      "seconds": 190.99702779200015,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "reserved_fillet_cross_bore.npz": {
+      "case": "reserved_fillet_cross_bore.npz",
+      "ok": true,
+      "source_triangles": 3520,
+      "faces": 3281,
+      "types": {
+        "Plane": 3281
+      },
+      "strategy": "hybrid_planar",
+      "bop": "passed",
+      "facet_count": 3182,
+      "fwd": 5.329070518200751e-15,
+      "rev": 1.6974054993506875e-15,
+      "seconds": 199.68960438399995,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "reserved_skew_cylinder_network.npz": {
+      "case": "reserved_skew_cylinder_network.npz",
+      "ok": true,
+      "source_triangles": 1224,
+      "faces": 7,
+      "types": {
+        "Plane": 3,
+        "Cylinder": 4
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.022189679550856715,
+      "rev": 0.02218947183519366,
+      "seconds": 11.414125077000108,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "reserved_spherical_cap_bore.npz": {
+      "case": "reserved_spherical_cap_bore.npz",
+      "ok": true,
+      "source_triangles": 5936,
+      "faces": 3,
+      "types": {
+        "Plane": 1,
+        "Sphere": 1,
+        "Cylinder": 1
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.01892924827144808,
+      "rev": 0.013451871010969065,
+      "seconds": 23.22254810000004,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "reserved_two_cones.npz": {
+      "case": "reserved_two_cones.npz",
+      "ok": true,
+      "source_triangles": 944,
+      "faces": 5,
+      "types": {
+        "Plane": 3,
+        "Cone": 2
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.06005251367737881,
+      "rev": 0.057758853519775825,
+      "seconds": 5.468538164999927,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    }
+  },
+  "user_02929": {
+    "Cilindro cortado 3.stl": {
+      "case": "Cilindro cortado 3.stl",
+      "ok": true,
+      "source_triangles": 44744,
+      "faces": 300,
+      "types": {
+        "Plane": 300
+      },
+      "strategy": "hybrid_plane_refit",
+      "bop": "passed",
+      "facet_count": 298,
+      "fwd": 0.4034540685926089,
+      "rev": 0.30764962477975655,
+      "seconds": 188.5006772679999,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Goma endurito(1).stl": {
+      "case": "Goma endurito(1).stl",
+      "ok": true,
+      "source_triangles": 73674,
+      "faces": 40,
+      "types": {
+        "Cone": 2,
+        "Toroid": 7,
+        "Plane": 14,
+        "Cylinder": 17
+      },
+      "strategy": "hybrid_meridian",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.01424080911315664,
+      "rev": 0.013759506587300338,
+      "seconds": 45.66056592299992,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Goma válvula (agujeros más anchos).stl": {
+      "case": "Goma válvula (agujeros más anchos).stl",
+      "ok": true,
+      "source_triangles": 3046,
+      "faces": 14,
+      "types": {
+        "Plane": 9,
+        "Cylinder": 5
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.001373674668469458,
+      "rev": 0.001185639189754884,
+      "seconds": 18.844248652000033,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Goma válvula.stl": {
+      "case": "Goma válvula.stl",
+      "ok": true,
+      "source_triangles": 2888,
+      "faces": 9,
+      "types": {
+        "Cylinder": 5,
+        "Plane": 4
+      },
+      "strategy": "analytic",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.0013053033161008552,
+      "rev": 0.0008088158871881988,
+      "seconds": 25.242325371000106,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Gomachasis(1).stl": {
+      "case": "Gomachasis(1).stl",
+      "ok": true,
+      "source_triangles": 838,
+      "faces": 7,
+      "types": {
+        "Plane": 5,
+        "Cylinder": 2
+      },
+      "strategy": "hybrid_arrangement",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.00963953619855016,
+      "rev": 0.009638054948033955,
+      "seconds": 9.008854076000034,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Tapón grueso.stl": {
+      "case": "Tapón grueso.stl",
+      "ok": true,
+      "source_triangles": 50150,
+      "faces": 10,
+      "types": {
+        "SurfaceOfRevolution": 4,
+        "Cone": 2,
+        "Cylinder": 2,
+        "Plane": 2
+      },
+      "strategy": "revolution",
+      "bop": "passed",
+      "facet_count": 0,
+      "fwd": 0.023899776298356722,
+      "rev": 0.023830845538687424,
+      "seconds": 30.26652453099996,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    }
+  },
+  "user_02928": {
+    "Cilindro cortado 3.stl": {
+      "case": "Cilindro cortado 3.stl",
+      "ok": true,
+      "source_triangles": 44744,
+      "faces": 300,
+      "types": {
+        "Plane": 300
+      },
+      "strategy": "hybrid_plane_refit",
+      "bop": "passed",
+      "facet_count": 298,
+      "fwd": 0.4034540685926089,
+      "rev": 0.30764962477975655,
+      "seconds": 187.74142652,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    },
+    "Goma válvula (agujeros más anchos).stl": {
+      "case": "Goma válvula (agujeros más anchos).stl",
+      "ok": true,
+      "source_triangles": 3046,
+      "faces": 1917,
+      "types": {
+        "Plane": 1917
+      },
+      "strategy": "hybrid_planar",
+      "bop": "passed",
+      "facet_count": 1656,
+      "fwd": 1.1546319456101628e-14,
+      "rev": 1.1842378656639285e-15,
+      "seconds": 189.65813239800013,
+      "cut_valid": true,
+      "brep_roundtrip": true
+    }
+  },
+  "step_checks": {
+    "Goma válvula (agujeros más anchos).stl": {
+      "case": "Goma válvula (agujeros más anchos).stl",
+      "faces": 14,
+      "actual_cut_valid": true,
+      "cut_volume_fraction": 0.18772812377303094,
+      "step_faces": 14,
+      "step_valid": false,
+      "step_error": "BOP check found the following errors:\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nEr"
+    },
+    "dev_cross_cylinders.npz": {
+      "case": "dev_cross_cylinders.npz",
+      "faces": 5,
+      "actual_cut_valid": true,
+      "cut_volume_fraction": 0.16759950564552836,
+      "step_faces": 5,
+      "step_valid": false,
+      "step_error": "BOP check found the following errors:\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\n"
+    },
+    "holdout_cone_bore.npz": {
+      "case": "holdout_cone_bore.npz",
+      "faces": 4,
+      "actual_cut_valid": true,
+      "cut_volume_fraction": 0.06044126351402188,
+      "step_faces": 4,
+      "step_valid": false,
+      "step_error": "BOP check found the following errors:\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\n"
+    },
+    "holdout_sphere_bore.npz": {
+      "case": "holdout_sphere_bore.npz",
+      "faces": 2,
+      "actual_cut_valid": true,
+      "cut_volume_fraction": 0.09474980485664454,
+      "step_faces": 2,
+      "step_valid": false,
+      "step_error": "BOP check found the following errors:\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\nError in Edge: BOPAlgo_InvalidCurveOnSurface\nError in Face: BOPAlgo_InvalidCurveOnSurface\n"
+    }
+  }
+}

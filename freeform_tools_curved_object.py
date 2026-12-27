@@ -12,7 +12,7 @@ def is_curved_family(o):
     return getattr(getattr(o,'Proxy',None),'Type',None) in ('FFT3D_LocalTwist','FFT3D_TwistedSolid','FFT3D_CurvedEdit','FFT3D_CurvedLocalTwist') or getattr(o,'FFT3DGeometry','')=='CurvedBRep'
 
 
-def checked_shape(o):
+def checked_shape(o,organic=False):
     root_coordinates(o); s=o.Shape
     if s.isNull() or len(s.Solids)!=1 or not s.isValid():
         raise ValueError('Se requiere un único sólido BRep cerrado y válido. Si procede de CurvedArray, comprueba la propiedad Solid; una superficie abierta no es un sólido.')
@@ -28,7 +28,11 @@ def checked_shape(o):
         s=solid
     if len(s.Shells)!=1 or not s.isValid() or s.Volume<=1e-9:
         raise ValueError('Se requiere un sólido válido con una sola envolvente, sin cavidades cerradas.')
-    if len(s.Vertexes)>500 or len(s.Faces)>500: raise ValueError('Límite: 500 vértices y 500 caras.')
+    if organic:
+        from freeform_tools_organic_policy import MAX_FACES,MAX_VERTICES,MAX_EDGES
+        if len(s.Vertexes)>MAX_VERTICES or len(s.Faces)>MAX_FACES or len(s.Edges)>MAX_EDGES:
+            raise ValueError('Presupuesto de topología CAD superado.')
+    elif len(s.Vertexes)>500 or len(s.Faces)>500: raise ValueError('Límite: 500 vértices y 500 caras.')
     return s
 
 
@@ -72,12 +76,16 @@ def close_faces(faces,points,edge_count,thorough=True):
     if s.isNull() or not s.isValid() or s.Volume<=1e-9 or len(s.Solids)!=1: raise ValueError('No se obtuvo un sólido válido.')
     if len(s.Vertexes)!=len(points) or len(s.Edges)!=edge_count or len(s.Faces)!=len(faces): raise ValueError('La reconstrucción no conserva la topología esperada.')
     for v in s.Vertexes: match(points,xyz(v.Point))
-    if thorough and s.check(True): raise ValueError('La comprobación BOP detectó errores.')
+    if thorough:
+        from freeform_tools_organic_policy import solid_bop
+        solid_bop(s)
     return s
 
 
 def validate_extrusion_volume(source,result,added,build_extension):
-    """Fast mass balance, with independent geometric fallback for curved BReps.
+    """Legacy external-adapter regression helper (not used by native extrusion).
+
+    Fast mass balance, with independent geometric fallback for curved BReps.
 
     Shape.Volume uses the kernel's default quadrature. Resealing the same
     curved faces can change its integration reference and numerical error.
@@ -125,6 +133,6 @@ def extrude_brep(s,name,distance,factor):
         # Independent closed frustum with the original cap as its base.
         base=[p[i] for i in loop]
         return close_faces([polygon(list(reversed(base))),cap.copy()]+[side.copy() for side in sides],base+new,3*len(loop))
-    if validate_extrusion_volume(s,result,added,extension):
-        App.Console.PrintMessage('FreeForm Tools 3D: diferencia numérica de volumen (%+.9g mm³); extensión aislada e intersección verificadas.\n'%(result.Volume-s.Volume-added))
+    from freeform_tools_extrusion_geometry import confirm_frustum
+    confirm_frustum(s,result,extension(),added)
     return result

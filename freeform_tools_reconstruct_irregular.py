@@ -34,11 +34,14 @@ def boundary_loop(cells):
     return loop
 
 
-def complete_region(cad,fs,ids,edges,internal,tol,crest_limit,rim_limit):
+def complete_region(cad,fs,ids,edges,internal,tol,crest_limit,rim_limit,policy=None):
+    policy=policy or {}
+    eps=policy.get("uv_eps",1e-7);max_cells=policy.get("max_cells",36)
+    from freeform_tools_reconstruct_reparam import mapped
     join=min(rim_limit,tol*.25)
-    local,nx,ny,crest=lattice(cad,[fs[i] for i in ids],[edges[j] for j in internal],crest_limit,3,True,join,allow_irregular=True)
+    local,nx,ny,crest=lattice(cad,[fs[i] for i in ids],[edges[j] for j in internal],crest_limit,3,True,join,allow_irregular=True,policy=policy)
     selected=set(local);boundary_loop(selected)
-    if nx*ny>36:raise ValueError('Región irregular: el soporte rectangular supera 36 celdas.')
+    if nx*ny>max_cells:raise ValueError("Región irregular: el soporte rectangular supera el presupuesto de %d celdas."%max_cells)
     cells={pos:(f,m,ids[i]) for pos,(f,m,i) in local.items()}
     lookup=_topology_index(edges,cad.same,getattr(cad,'topology_key',None));owners=[[] for _ in edges]
     for i,f in enumerate(fs):
@@ -52,7 +55,7 @@ def complete_region(cad,fs,ids,edges,internal,tol,crest_limit,rim_limit):
             i,j=own;links[i].setdefault(j,[]).append(e);links[j].setdefault(i,[]).append(e)
     used=set(ids)
     def compatible(f,m,g,n,es,side):
-        if not es or not coverage(cad,f,m,es,side) or not coverage(cad,g,n,es,side^1):return False
+        if not es or not coverage(cad,f,m,es,side,eps) or not coverage(cad,g,n,es,side^1,eps):return False
         return max(np.linalg.norm(m(*uv(side,t))-n(*uv(side^1,t))) for t in np.linspace(0,1,129))<=join
     while len(cells)<nx*ny:
         proposals=[]
@@ -64,12 +67,13 @@ def complete_region(cad,fs,ids,edges,internal,tol,crest_limit,rim_limit):
             if not adjacent:continue
             side,(f,m,i)=adjacent[0];candidates=[]
             for j,es in links[i].items():
-                if j in used or not coverage(cad,f,m,es,side):continue
+                if j in used or not coverage(cad,f,m,es,side,eps):continue
                 g=fs[j]
-                if not (rectangular_boundary(cad,g) or cad.rectangular(g)):continue
+                if not (rectangular_boundary(cad,g,eps) or cad.rectangular(g)):continue
                 for r in range(4):
                     for flip in (False,True):
-                        n=_mapping(g,cad,r,flip)
+                        try:n=mapped(cad,g,r,flip,policy)
+                        except ValueError:continue
                         if not all(compatible(h,o,g,n,links[k].get(j),s) for s,(h,o,k) in adjacent):continue
                         angles=[angle(cad,[h,g],e) for s,(h,o,k) in adjacent for e in links[k][j]]
                         if any(a is None or not math.isfinite(a) or a>crest_limit for a in angles):continue

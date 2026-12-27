@@ -129,6 +129,7 @@ class PlanarCAD(CAD):
 class OpenCAD(PlanarCAD):
     """The same shared-edge fitter, but preserve an open face/shell."""
     allow_open=True
+    organic_policy=False
     def basic(self,s):
         from freeform_tools_geometry_kind import is_open_surface
         if not is_open_surface(s) or s.isNull() or not s.isValid() or s.Area<=1e-10:
@@ -150,11 +151,17 @@ def model(s):
         # Preserve the original topology, including concave and segmented planar faces.
         return Model(PlanarCAD(),s)
     cad=CAD()
-    try:return Model(cad,conform(cad,open_periodic_cylinders(cad,s)))
+    from freeform_tools_cad_input_recovery import prepare_native
+    original=s
+    s,notes=prepare_native(s,preserve_other_routes=True)
+    try:m=Model(cad,conform(cad,open_periodic_cylinders(cad,s)))
     except ValueError as exc:
-        if s.Faces and all(type(f.Surface).__name__=='Sphere' for f in s.Faces):
-            raise ValueError('La retícula esférica tiene polos degenerados; aumentar U/V no elimina los polos. Para una esfera completa usa J, K (jaula FFD) sobre la esfera original o subdividida. El resultado deformado tiene seis parches sin polos.') from exc
-        raise
+        from freeform_tools_organic_surface import OrganicModel,open_seams
+        try:prepared=open_seams(cad,s)
+        except Exception:prepared=s
+        m=OrganicModel(cad,prepared);m.preparation_reason=str(exc)
+    m.input_preparation_notes=notes if s is not original else []
+    return m
 
 
 def promote_closed_shell(shell):
@@ -170,8 +177,8 @@ def promote_closed_shell(shell):
         a,b=getattr(shell,attr),getattr(solid,attr)
         if len(a)!=len(b) or any(not x.isSame(y) for x,y in zip(a,b)):
             raise ValueError('La conversión de envolvente altera la numeración de subelementos.')
-    err=CAD().bop_error(solid)
-    if err:raise ValueError('La envolvente convertida no supera BOP. Se conserva el original.\n'+err)
+    from freeform_tools_organic_policy import solid_bop
+    solid_bop(solid)
     return solid
 
 
@@ -184,14 +191,22 @@ def editable_shape(o):
         root_coordinates(o)
         if surface.ShapeType=='Shell' and surface.isClosed():return promote_closed_shell(surface)
         OpenCAD().basic(surface);return surface
-    return checked_shape(o)
+    return checked_shape(o,organic=True)
 
 def selection_on_refinement(source,model,names):
     """Map the original selection to all nodes of its exact refinement."""
     from freeform_tools_solid_selection import selection_nodes
     from freeform_tools_solid_object import match
+    if getattr(model,'organic',False):
+        from freeform_tools_general_edit_core import nearest
+        match=lambda points,p:nearest(np.asarray(points),np.asarray(p),max(1e-6,min(.01,model.tol*.1)))
     # The exact refinement introduces vertices on previously closed circles
     # and cylindrical walls. Resolve these selections by geometric membership.
+    def lies(p,item):
+        if getattr(model,'organic',False) and item.ShapeType=='Face':
+            from freeform_tools_organic_surface import on_face
+            return on_face(item,vec(tuple(p)),.0001)<=.0001
+        return Part.Vertex(vec(tuple(p))).distToShape(item)[0]<=(.0001 if getattr(model,'organic',False) else 1e-7)
     ordinary=[];periodic=[]
     for name in names:
         item=source.getElement(name)
@@ -213,14 +228,14 @@ def selection_on_refinement(source,model,names):
             ends={match(model.points,xyz(v.Point)) for v in vertices}
             if len(ends)!=2 or not ends.issubset(original_selected):continue
             for i,p in enumerate(model.points):
-                if Part.Vertex(vec(tuple(p))).distToShape(item)[0]<=1e-7:selected.add(i)
+                if lies(p,item):selected.add(i)
     for kind,name,_ in entities:
         item=source.getElement(name)
         if kind=='Vertex':continue
         boundaries=[item] if kind=='Edge' else item.Edges
         if source is not model.source:
             for i,p in enumerate(model.points):
-                if Part.Vertex(vec(tuple(p))).distToShape(item)[0]<=1e-7:selected.add(i)
+                if lies(p,item):selected.add(i)
             # Include only edges lying on the original boundary, not chords.
             for i,e in enumerate(model.edges):
                 a,b=e.FirstParameter,e.LastParameter

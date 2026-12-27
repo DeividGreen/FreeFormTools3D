@@ -84,31 +84,38 @@ class Integration(unittest.TestCase):
         import ast
         from pathlib import Path
         path=Path(__file__).resolve().parents[1]/'freeform_tools_workbench.py'
-        tree=ast.parse(path.read_text());commands=next(ast.literal_eval(n.value) for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='commands' for t in n.targets));self.assertIn('FFT3D_DeformationCage',commands);self.assertEqual(len(commands),39)
+        tree=ast.parse(path.read_text());commands=next(ast.literal_eval(n.value) for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='commands' for t in n.targets));self.assertIn('FFT3D_DeformationCage',commands);self.assertEqual(len(commands),40)
 
 class Interaction(unittest.TestCase):
-    def test_numeric_moves_selection_only(self):
-        from test_gizmo import function
-        from types import SimpleNamespace as NS
+    def _panel(self):
+        from test_shortcuts import load
+        from freeform_tools_gizmo_math import AXES
         from unittest.mock import Mock
-        fs=[Mock() for _ in range(3)]
-        for w,v in zip(fs,(0,0,8)):w.value.return_value=v
-        p=NS(ids=[14],controls=C,fields=fs,mode=Mock(),redraw=Mock(),status=Mock(),drag=object());p.mode.currentIndex.return_value=0
-        f=function('freeform_tools_cage.py','numeric',dict(transform_nodes=transform_nodes,message=Mock()),'CagePanel');f(p)
+        import traceback
+        cls=load('freeform_tools_cage.py','CagePanel',dict(MovePanel=Mock(),AXES=AXES,axis_parameter=lambda *args:4.,report=Mock(),traceback=traceback))
+        p=cls.__new__(cls);p.ids=[14];p.controls=list(C);p.fields=[Mock() for _ in range(3)]
+        for w in p.fields:
+            w.minimum.return_value=-1e7;w.maximum.return_value=1e7;w.decimals.return_value=4
+        p.mode=Mock();p.mode.currentIndex.return_value=0;p.redraw=Mock();p.status=Mock()
+        p.syncing_fields=p.closed=p.loading=False;p.stage=None;p.drag=None;p.box_start=None;p.ray=lambda a:((0,0,0),(0,0,1))
+        return p
+    def test_numeric_moves_selection_only(self):
+        p=self._panel()
+        for w,v in zip(p.fields,(0,0,8)):w.value.return_value=v
+        p.numeric()
         self.assertEqual(p.controls[14],(10,10,28));self.assertEqual(p.controls[:14],C[:14]);self.assertIsNone(p.drag);p.redraw.assert_called_once()
+        p.fields[2].value.return_value=9;p.numeric()
+        self.assertEqual(p.controls[14],(10,10,29))
     def test_layer_selection(self):
         from test_gizmo import function
         from types import SimpleNamespace as NS
         p=NS(dims=D,layer_axis=NS(currentIndex=lambda:2),layer=NS(value=lambda:3),select=lambda ids:setattr(p,'ids',list(ids)))
         function('freeform_tools_cage.py','select_layer',dict(indices=indices),'CagePanel')(p);self.assertEqual(p.ids,[2,5,8,11,14,17,20,23,26])
     def test_drag_reuses_initial_nodes(self):
-        from test_gizmo import function
-        from freeform_tools_gizmo_math import AXES
         from unittest.mock import Mock
-        from types import SimpleNamespace as NS
-        p=NS(closed=False,drag=dict(mode=0,axis=0,origin=(10,10,20),start=0.,size=10.,points=C,ids=[14]),controls=list(C),ray=lambda a:((0,0,0),(0,0,1)),redraw=Mock(),status=Mock())
-        cb=Mock();f=function('freeform_tools_cage.py','motion',dict(AXES=AXES,axis_parameter=lambda *args:4.,transform_nodes=transform_nodes,report=Mock()),'CagePanel')
-        f(p,cb);f(p,cb);self.assertEqual(p.controls[14],(14,10,20));self.assertEqual(p.controls[:14],C[:14]);self.assertEqual(cb.setHandled.call_count,2)
+        p=self._panel();p.start_stage();p.drag=dict(mode=0,axis=0,origin=(10,10,20),start=0.,size=10.,points=C,ids=[14])
+        cb=Mock();p.motion(cb);p.motion(cb)
+        self.assertEqual(p.controls[14],(14,10,20));self.assertEqual(p.controls[:14],C[:14]);self.assertEqual(cb.setHandled.call_count,2)
     def test_source_data_rejects_nonquad_and_higher_degree(self):
         from test_gizmo import function
         from types import SimpleNamespace as NS

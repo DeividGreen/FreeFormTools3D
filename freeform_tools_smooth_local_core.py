@@ -144,7 +144,10 @@ def smooth_extrude(cad,source,index,distance,scale=.5):
                 r=cad.sew(fs[:index]+parts+fs[index+1:]);validated(cad,r)
                 if len(cad.faces(r))!=len(fs)+8:raise ValueError('El cosido no conserva las nueve regiones del relieve.')
                 change=cad.volume(r)-cad.volume(source)
-                if not math.isfinite(change) or change*distance<=0:raise ValueError('El cambio de volumen no corresponde al sentido solicitado.')
+                if not math.isfinite(change):raise ValueError('El cambio de volumen no es finito.')
+                if change*distance<=0:
+                    if not hasattr(cad,'confirm_relief_direction'):raise ValueError('El cambio de volumen no corresponde al sentido solicitado.')
+                    cad.confirm_relief_direction(source,r,f,g,bounds,distance)
                 return r,{'error':err,'rim':rim,'angle':angle,'samples':(len(u),len(v)),'volume_change':change,'native_knots':using_native,'degree':(du,dv),'rational':rational}
         if using_native:
             native_status+=' Error nativo %.6g mm; borde U/V %.6g / %.6g mm.'%last

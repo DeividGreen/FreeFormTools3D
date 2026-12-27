@@ -67,6 +67,8 @@ class HolePanel:
             try:
                 result=self.doc.addObject('Part::Feature','FFT3DHoleEdit'); result.addProperty('App::PropertyString','FFT3DGeometry','FreeForm Tools 3D').FFT3DGeometry='AnalyticBRep'; result.setEditorMode('FFT3DGeometry',1)
                 result.Shape=s; result.Label=o.Label+' — Taladro editado'; result.ViewObject.ShapeColor=o.ViewObject.ShapeColor; result.ViewObject.DisplayMode='Flat Lines'; self.doc.recompute()
+                from freeform_tools_organic_policy import record_solid_warnings
+                record_solid_warnings(result,result.Shape)
                 if result.Shape.isNull() or not result.Shape.isValid(): raise ValueError('No se pudo guardar la modificación.')
                 o.ViewObject.Visibility=False; result.ViewObject.Visibility=True; self.doc.commitTransaction()
             except Exception: self.doc.abortTransaction(); self.doc.recompute(); raise
@@ -92,11 +94,10 @@ class HoleCommand:
             if len(sels)!=1 or len(sels[0].SubElementNames)!=1: raise ValueError('Selecciona una pared cilíndrica interior o una arista circular de un taladro pasante.')
             o=sels[0].Object; name=sels[0].SubElementNames[0]
             if not (name.startswith('Face') or name.startswith('Edge')) or not name[4:].isdigit(): raise ValueError('Selecciona una cara o arista circular directamente en el sólido final.')
-            panel=HolePanel(o,name); common.SESSION=panel; Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            panel=HolePanel(o,name); common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()
                 try: Gui.Control.closeDialog()
                 except Exception: pass
             message(exc); report(exc)
-Gui.addCommand('FFT3D_HoleEdit',HoleCommand())

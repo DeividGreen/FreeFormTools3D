@@ -1,0 +1,19 @@
+# Edición de elementos de malla / Mesh element editing — 0.28.4
+
+Beta experimental local. Conserva una copia de la versión anterior y reinicia FreeCAD al instalar. FFD 0.27.9 y el repositorio público no cambian.
+
+## ES
+
+1. Selecciona una malla cerrada e inicia **Editar elementos de malla** (mismo icono que en 0.28.3).
+2. En **Tipo de elemento** elige Vértices, Aristas o Caras triangulares. Cambiar de tipo limpia la selección; cambiar de modo de selección (clic, marco, pincel) la conserva. Una cara de STL es un triángulo, no una superficie CAD. El modo de aristas incluye diagonales de triangulación.
+3. Clic selecciona el triángulo frontal, la arista más cercana del triángulo frontal o su vértice más cercano, según el modo. Ctrl+clic añade o quita. Marco rectangular selecciona por posición del vértice, punto medio de arista o centro de triángulo; Ctrl añade. Pincel utiliza los mismos puntos representativos; arrastrar añade, Ctrl+arrastrar quita. El pincel confirma al soltar. **Atravesar la malla** permite seleccionar elementos de cualquier profundidad; si se desactiva, el punto representativo debe ser visible respecto a la propia malla. No se comprueba la oclusión de otros objetos. Un elemento parcialmente visible cuyo centro esté oculto puede no seleccionarse con marco o pincel.
+4. Mostrar triangulación activa o desactiva las aristas azules no seleccionadas en modos de aristas/caras. Las seleccionadas se destacan en amarillo, con relleno en el modo caras. Los vértices con influencia proporcional siguen en naranja. El contador distingue elementos seleccionados y vértices únicos afectados directamente.
+5. En selección simétrica, las aristas y caras se reflejan mediante parejas recíprocas de sus vértices. Si no existe una arista o triángulo con esos vértices, no se inventa una pareja. Esto puede suceder en geometrías simétricas con triangulaciones distintas a ambos lados. Solo simetría de selección, no de transformación.
+6. Vuelve a Clic individual para usar los manipuladores. Movimiento, giro, escala y edición proporcional se aplican a los vértices únicos de los elementos seleccionados. Las aristas y caras vecinas conectadas se adaptan al movimiento, no se separan ni duplican vértices. El pivote es la media de los vértices únicos. Deshacer y Restablecer conservan el comportamiento anterior.
+7. Aceptar valida la malla y crea un objeto independiente. No hay suavizado, remallado, extrusión ni reconstrucción automática. Solo mallas cerradas válidas y límite actual de 300.000 triángulos. La auditoría exacta contrasta alertas nativas, no todos los pares.
+
+Para más detalles sobre cámara, tolerancia y selección de vértices: [0.28.3](MESH_EDIT_0283.md).
+
+## EN
+
+Select one closed mesh and launch **Edit mesh elements**, the existing editor icon. Choose Vertices, Edges or Triangular faces in Element type. Switching element type clears selection; switching between click, rectangle and brush does not. Click hits the front triangle, its nearest projected edge or nearest projected vertex. Rectangle and brush test vertices, edge midpoints or face centroids; visible mode checks representative-point occlusion against the edited mesh, not other scene objects. Through mode ignores depth. Ctrl+click toggles; Ctrl+rectangle adds; brush adds, Ctrl+brush subtracts. Brush commits on release. Show triangulation toggles the unselected wire overlay for edges/faces. Mirror selection requires reciprocal vertex matches and an existing reflected edge or triangle; symmetric surfaces with different triangulation may have unmatched elements. Return to Click to use XYZ handles. Transforms operate on deduplicated vertices, with the previous spatial proportional influence and centroid pivot. Connected neighbors deform without splitting. Undo and non-destructive validation remain as before. Closed valid meshes only, 300k triangles, fixed topology. No smoothing or remeshing. Native FreeCAD GUI integration remains to be tested.

@@ -124,6 +124,8 @@ class SolidPanel(MovePanel):
             c.setChecked(i in self.locked_nodes); c.setEnabled(i not in self.indices); rows.addWidget(c); checks[i]=c
         rows.addStretch(); scroll.setWidget(content); layout.addWidget(scroll)
         buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); buttons.accepted.connect(dialog.accept); buttons.rejected.connect(dialog.reject); layout.addWidget(buttons); dialog.resize(440,400)
+        from freeform_tools_ui_help import compact_panel
+        compact_panel(dialog)
         run=getattr(dialog,'exec',None) or dialog.exec_
         if not run(): return
         new={i for i,c in checks.items() if c.isChecked() and i not in self.indices}
@@ -174,7 +176,13 @@ class SolidPanel(MovePanel):
                     inverse=o.Placement.inverse(); local=[tup(inverse.multVec(p)) for p in pts]
                 else: local=target
                 # Validate full reconstruction before touching the document.
-                build(local,loops,mode=mode)
+                try:build(local,loops,mode=mode)
+                except ValueError as exc:
+                    if self.planarity_enabled or mode!=MODES[1]:raise
+                    from freeform_tools_organic_surface import save_organic_edit
+                    out=save_organic_edit(self.doc,o,o.Shape,self.initial,target,exc)
+                    Gui.Selection.clearSelection();Gui.Selection.addSelection(out)
+                    self.cleanup();Gui.Control.closeDialog();return True
                 self.doc.openTransaction('FreeForm Tools 3D: editar sólido')
                 try:
                     result=o if self.editable else self.doc.addObject('Part::FeaturePython','FFT3DEditableSolid')
@@ -249,7 +257,7 @@ class SolidCommand:
             sels=Gui.Selection.getSelectionEx()
             panel=choose_solid_panel(sels,self.mode,is_curved_family)
             common.SESSION=panel
-            Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

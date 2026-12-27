@@ -116,7 +116,7 @@ class Integration(unittest.TestCase):
         path=Path(__file__).resolve().parents[1]/'freeform_tools_workbench.py'
         tree=ast.parse(path.read_text(encoding='utf-8'))
         commands=next(ast.literal_eval(n.value) for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='commands' for t in n.targets))
-        self.assertEqual(len(commands),39); self.assertEqual(len(set(commands)),39)
+        self.assertEqual(len(commands),40); self.assertEqual(len(set(commands)),40)
         self.assertIn('FFT3D_Inset',commands); self.assertNotIn('FFT3D_TestWire',commands)
     def test_shortcut(self):
         from test_shortcuts import load,BASE

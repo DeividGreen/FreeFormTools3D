@@ -1,10 +1,8 @@
 # FreeForm Tools 3D
 
-**Edición directa avanzada, deformación libre y modelado orgánico CAD para FreeCAD.**
+**Edición directa CAD, deformación libre, edición y reconstrucción de mallas para FreeCAD.**
 
-[English](README.md) · [Demostraciones](DEMOS_ES.md) · [Guía rápida detallada](GUIA_RAPIDA.md) · [Manual de usuario](docs/USER_MANUAL_ES.md)
-
-Complemento experimental de modelado directo sobre geometría BRep, sin convertir los sólidos en mallas. Complementa el diseño paramétrico tradicional.
+[English](README.md) · [Demostraciones](DEMOS_ES.md) · [Manual ilustrado (versión anterior)](docs/USER_MANUAL_ES.md) · [Guía de herramientas](GUIA_RAPIDA.md) · [Limitaciones](docs/LIMITATIONS.md) · [Historial de cambios](CHANGELOG.md)
 
 ## El workbench en acción
 
@@ -12,30 +10,51 @@ Complemento experimental de modelado directo sobre geometría BRep, sin converti
 
 ![Demostración de la jaula de deformación en FreeCAD](media/demos/01-ffd-cage.gif)
 
-[Abrir MP4](media/demos/01-ffd-cage.mp4) · [Ver las seis demostraciones](DEMOS_ES.md)
+[Abrir MP4](media/demos/01-ffd-cage.mp4) · [Ver la galería de demostraciones](DEMOS_ES.md)
 
-## Herramientas
+La galería y el manual ilustrado corresponden a la anterior versión pública. Para las nuevas herramientas, consulta la [guía de herramientas actualizada](GUIA_RAPIDA.md) y el [historial de cambios](CHANGELOG.md).
 
-- Edición de vértices, aristas y caras: movimiento, giro, escala, planitud y edición proporcional.
-- Selección por pincel y marco, snapping por ejes y fusión opcional de vértices en poliedros compatibles.
-- Jaula FFD de 2 a 4 nodos por eje: desplazamiento, giro y escala de grupos o capas; jaulas sucesivas.
-- Torsiones totales y localizadas, regiones protegidas, edición de secciones circulares y taladros compatibles.
-- Subdivisión, inset, extrusión curva, suavizado de crestas, reconstrucción y unificación de caras.
-- Copia de caras, desfase 3D nativo y preparación CAD.
-- Trayectorias 3D, B-splines, interpolación, tangencias, perfiles y barridos complejos.
+## Versión pública 0.29.82
+
+FreeForm Tools 3D complementa el modelado paramétrico con herramientas espaciales interactivas. Las operaciones CAD trabajan con geometría BRep compatible; las de malla lo hacen sobre su triangulación. También es posible intentar recuperar superficies CAD nativas a partir de una malla.
+
+- **Curvas 3D y barridos:** trayectorias, nodos, alineación, redondeos, B-splines, interpolación, tangencias, perfiles y barridos multisección.
+- **Edición CAD:** mover, girar y escalar vértices, aristas y caras; influencia proporcional, snap, planitud compatible y restricciones geométricas.
+- **Selección:** pincel y marco rectangular, con control de visibilidad.
+- **Deformación:** jaula FFD, elementos fijos y grupos rígidos móviles; torsión total y localizada, flexión Bend y regiones con extremos protegidos en CAD y mallas compatibles.
+- **Modelado de superficies:** subdivisión, inset, extrusión o hundimiento, suavizado de aristas y unificación de caras.
+- **Utilidades CAD:** corte interactivo en el visor, copias de caras y de sólidos, desfase nativo y preparación de geometría.
+- **Mallas:** edición directa, selección de contornos y secciones, refinamiento y suavizado; inspección, reparación de una copia y reconstrucción automática malla a BRep.
+
+La barra agrupa herramientas relacionadas. Sus flechas despliegan los comandos; el menú del workbench también los enumera. Los controles incluyen ayuda al posar el cursor.
+
+### Atajos de teclado
+
+Con el foco del teclado en el visor 3D y el panel de tareas correspondiente activo:
+
+- **Mayús+G / R / S:** mover / girar / escalar.
+- **Mayús+V / E / F:** vértices / aristas / caras en el selector CAD por pincel o marco.
 
 ## Instalación manual
 
-En la consola Python de FreeCAD, ejecuta `print(App.getUserAppDataDir())`. Cierra FreeCAD, extrae el ZIP y coloca la carpeta `FreeFormTools3D` dentro de `Mod`. Debe quedar `Mod/FreeFormTools3D/InitGui.py`. Retira la antigua carpeta `VertexTools3D` de `Mod`. Reinicia FreeCAD y elige FreeForm Tools 3D.
+1. Descarga el ZIP público desde [GitHub Releases](https://github.com/DeividGreen/FreeFormTools3D/releases).
+2. En la consola Python de FreeCAD, ejecuta `print(App.getUserAppDataDir())`.
+3. Cierra FreeCAD. Extrae el ZIP y coloca la carpeta `FreeFormTools3D` en la subcarpeta `Mod` del directorio indicado. Debe quedar `Mod/FreeFormTools3D/InitGui.py`.
+4. Si actualizas, sustituye la carpeta anterior completa y guarda una copia fuera de `Mod`. Evita tener dos ediciones instaladas a la vez; retira también versiones antiguas de VertexTools3D.
+5. Reinicia FreeCAD y abre FreeForm Tools 3D.
 
-Requiere Part, Draft, Qt/PySide, Pivy y NumPy en el entorno Python de FreeCAD. Probado por el desarrollador en Windows con FreeCAD 26.3.0; otras versiones y plataformas pendientes de validación. Interfaz en español o inglés según el idioma de FreeCAD; reinicia FreeCAD al cambiarlo. Algunos diagnósticos técnicos aún pueden aparecer en español.
+Requiere Part, Draft, Qt/PySide, Pivy y NumPy en el entorno Python de FreeCAD. No necesita instalar otro Python ni un motor externo de reconstrucción. Algunas rutas opcionales pueden aprovechar SciPy/VTK disponibles. El reparador puede ofrecer OpenSCAD portátil bajo demanda en sistemas Windows compatibles, previa autorización.
 
-## Estado y limitaciones
+El desarrollador utiliza FreeCAD 26.3 en Windows; también se han ejecutado pruebas seleccionadas en FreeCAD 1.0/Linux. No están validadas exhaustivamente todas las plataformas y versiones.
 
-Versión **0.26.24**, candidata a primera beta pública. No todas las geometrías son compatibles. Guarda copias de seguridad. Las operaciones CAD suelen crear copias independientes; ciertas operaciones de trayectorias vinculadas pueden editar el objeto base. Consulta la guía para requisitos y límites de cada herramienta.
+## Uso, idioma y soporte
 
-Comunica errores indicando versiones, comando, selección, pasos, parámetros y salida de Vista de informe, junto con un FCStd de ejemplo que se pueda compartir. El motor generalista y el modificador Bend son objetivos futuros.
+La interfaz se muestra en español o inglés según el idioma de FreeCAD (reiniciar tras cambiarlo). Algunos mensajes técnicos permanecen en español.
 
-Licencia MIT: [LICENSE](LICENSE).
+Mantén copias de los originales y comprueba la geometría antes de exportar o fabricar. El reconocimiento de superficies no garantiza que todas se conserven como caras CAD nativas: pueden quedar zonas facetadas. No todas las mallas pueden repararse. Consulta la [guía de herramientas](GUIA_RAPIDA.md).
 
-Para contribuir a las traducciones: [guía de traducciones](docs/TRANSLATIONS.md).
+Al comunicar un error, indica versiones, comando, selección, pasos, parámetros y, si es posible, captura, texto de Vista de informe y un FCStd o STL de ejemplo que se pueda compartir.
+
+Licencia MIT: [LICENSE](LICENSE). Atribuciones de terceros: [FcSubDModelerWB](LICENSE_FcSubDModelerWB) y [Untessellator](vendor/LICENSE_Untessellator).
+
+[Traducciones](docs/TRANSLATIONS.md) · [Perfiles de empaquetado](docs/BUILD_PROFILES.md)

@@ -18,10 +18,14 @@ class CAD(RegionCAD):
         n=f.normalAt((u0+u1)/2,(v0+v1)/2)
         n.normalize()
         return xyz(f.CenterOfMass),xyz(n),f.Area
+    def local_sweep(self,source,index,n,distance):
+        from freeform_tools_extrusion_geometry import sweep
+        return sweep(source,index,n,distance,prefer_shell=True)
     def prism(self,f,d): return self.single(f.extrude(vec(d)))
     def confirm_union(self,s,e,result):
         ref=self.single(s.fuse(e))
-        if ref.check(True): raise ValueError('La unión booleana de contraste no supera BOP.')
+        from freeform_tools_organic_policy import solid_bop
+        solid_bop(ref)
         self.equivalent(ref,result)
     def no_overlap(self,s,e):
         c=s.common(e)

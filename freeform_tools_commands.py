@@ -36,7 +36,7 @@ def selected_one():
 
 def supported_wire(o):
     if getattr(getattr(o,'Proxy',None),'Type',None)!='Wire' or 'Points' not in o.PropertiesList:
-        raise ValueError('BETA 0.26.24: selecciona una línea o polilínea Draft. Para un sketch, usa Convertir sketch a trayectoria 3D.')
+        raise ValueError('selecciona una línea o polilínea Draft. Para un sketch, usa Convertir sketch a trayectoria 3D.')
     if len(o.Points)<2 or getattr(o,'Closed',False):
         raise ValueError('Esta beta admite únicamente cadenas abiertas de segmentos rectos.')
     if any(getattr(o,k,None) for k in ('Base','Tool')):
@@ -97,23 +97,23 @@ class MovePanel:
         self.angles=(0.,0.,0.); self.factors=(1.,1.,1.); self.radius=0.; self.falloff='smooth' 
         self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Transformar vértices 3D'))
         layout=QtWidgets.QVBoxLayout(self.form)
-        title=QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')); layout.addWidget(title)
+        title=QtWidgets.QLabel(); layout.addWidget(title); title.hide()
         info=QtWidgets.QLabel(_fftr(f'{obj.Label} — {len(self.indices)} de {len(self.local)} vértices seleccionados')); info.setWordWrap(True); layout.addWidget(info)
-        nodes=QtWidgets.QLabel(_fftr('Nodos: '+', '.join(str(i+1) for i in self.indices))); nodes.setWordWrap(True); layout.addWidget(nodes)
+        nodes=QtWidgets.QLabel(_fftr('Nodos: '+', '.join(str(i+1) for i in self.indices))); nodes.setWordWrap(True); layout.addWidget(nodes); nodes.hide()
         if len(self.indices)>1:
             pivot=QtWidgets.QLabel(_fftr('Pivote: centro de los vértices seleccionados. XYZ son las coordenadas globales de ese centro.')); pivot.setWordWrap(True); layout.addWidget(pivot)
             self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+pivot.text()).strip()));pivot.hide()
         self.number_check=QtWidgets.QCheckBox(_fftr("Mostrar numeración de vértices")); layout.addWidget(self.number_check); self.number_check.toggled.connect(lambda *_: self.redraw())
-        self.hint=QtWidgets.QLabel(); self.hint.setWordWrap(True); layout.addWidget(self.hint)
+        self.hint=QtWidgets.QLabel(); self.hint.setWordWrap(True); layout.addWidget(self.hint); self.hint.hide()
         tabs=QtWidgets.QTabWidget(); self.tabs=tabs; layout.addWidget(tabs)
-        move=QtWidgets.QWidget(); move_layout=QtWidgets.QVBoxLayout(move); tabs.addTab(move,_fftr('Mover'))
+        move=QtWidgets.QWidget(); move_layout=QtWidgets.QVBoxLayout(move); tabs.addTab(move,_fftr('Mover')+' (⇧G)')
         grid=QtWidgets.QFormLayout(); self.fields=[]; self.relative_fields=[]
         for i,name in enumerate(('X','Y','Z')):
             field=self.spin(-1e8,1e8,tup(self.target)[i],' mm',4,1.)
             self.fields.append(field); field.valueChanged.connect(lambda value,i=i:self.coordinate_changed(i,value,False))
             grid.addRow(_fftr(name+(' centro' if len(self.indices)>1 else ' global')),field)
         move_layout.addLayout(grid)
-        move_layout.addWidget(QtWidgets.QLabel(_fftr('Incrementos desde la posición inicial:')))
+        heading=QtWidgets.QLabel(_fftr('Incrementos desde la posición inicial:'));move_layout.addWidget(heading);heading.hide()
         relative=QtWidgets.QFormLayout()
         for i,name in enumerate(('X','Y','Z')):
             field=self.spin(-2e8,2e8,0.,' mm',4,1.)
@@ -134,8 +134,9 @@ class MovePanel:
         b=QtWidgets.QPushButton(_fftr('Alinear coordenada'));sr.addRow(_fftr(b));b.clicked.connect(self.align_vertex);b.setToolTip(_fftr('Iguala solo la coordenada del eje indicado. Si ya coincide no desplaza nada.'));self.snap_note=QtWidgets.QLabel();self.snap_note.setWordWrap(True);sr.addRow(_fftr(self.snap_note));self.snap_options.hide();self.vertex_snap.toggled.connect(self.snap_options.setVisible);self.vertex_snap.toggled.connect(self.snap_toggled)
         self.vertex_snap.setEnabled(self.snap_reference.count()>0);b.setEnabled(self.snap_reference.count()>0)
         self.snap_marker=None;self.snap_lock=None;self.snap_anchor_lock=None;self.snap_pick_release=False
-        rotation=QtWidgets.QWidget(); rotation_layout=QtWidgets.QVBoxLayout(rotation); tabs.addTab(rotation,_fftr('Girar'))
-        scaling=QtWidgets.QWidget(); scaling_layout=QtWidgets.QVBoxLayout(scaling); tabs.addTab(scaling,_fftr('Escalar'))
+        rotation=QtWidgets.QWidget(); rotation_layout=QtWidgets.QVBoxLayout(rotation); tabs.addTab(rotation,_fftr('Girar')+' (⇧R)')
+        scaling=QtWidgets.QWidget(); scaling_layout=QtWidgets.QVBoxLayout(scaling); tabs.addTab(scaling,_fftr('Escalar')+' (⇧S)')
+        for i,key in enumerate(('G','R','S')):tabs.setTabToolTip(i,_fftr('Atajo con el visor activo: Shift+')+key)
         note=QtWidgets.QLabel(_fftr('Pivote: centro inicial. Escala XYZ global, giro X → Y → Z y desplazamiento final. Con un solo nodo, gira o escala los vecinos si activas la influencia proporcional.')); note.setWordWrap(True); rotation_layout.addWidget(note)
         self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         form=QtWidgets.QFormLayout(); self.angle_fields=[]; self.scale_fields=[]
@@ -143,7 +144,7 @@ class MovePanel:
             field=self.spin(-360.,360.,0.,' °',3,5.); self.angle_fields.append(field); form.addRow(_fftr('Giro '+axis),field)
             field.valueChanged.connect(self.transform_changed)
         rotation_layout.addLayout(form)
-        scaling_layout.addWidget(QtWidgets.QLabel(_fftr('Factores respecto al centro inicial de la selección.')))
+        heading=QtWidgets.QLabel(_fftr('Factores respecto al centro inicial de la selección.'));scaling_layout.addWidget(heading);heading.hide()
         form=QtWidgets.QFormLayout()
         self.uniform=QtWidgets.QCheckBox(_fftr('Escala uniforme (XYZ)')); self.uniform.setChecked(True); scaling_layout.addWidget(self.uniform)
         for i,axis in enumerate('XYZ'):
@@ -164,7 +165,7 @@ class MovePanel:
         self.step=QtWidgets.QDoubleSpinBox(); self.step.setRange(.001,10000); self.step.setDecimals(3); self.step.setValue(1); self.step.setSuffix(' mm')
         row=QtWidgets.QHBoxLayout(); row.addWidget(self.snap); row.addWidget(self.step); layout.addLayout(row)
         reset=QtWidgets.QPushButton(_fftr('Restablecer transformación')); reset.clicked.connect(self.reset); layout.addWidget(reset)
-        self.status=QtWidgets.QLabel(_fftr('Vista isométrica recomendada.')); self.status.setWordWrap(True); layout.addWidget(self.status)
+        self.status=QtWidgets.QLabel(); self.status.setWordWrap(True); layout.addWidget(self.status)
         self.scale=self.gizmo_size(); self.update_delta()
         self.snap_steps=[1.,5.,.1]; self.last_tab=mode; tabs.currentChanged.connect(self.tab_changed); self.tab_changed(mode)
 
@@ -243,6 +244,8 @@ class MovePanel:
         install(self)
         from freeform_tools_snap_input import install as install_snap
         install_snap(self)
+        from freeform_tools_panel_keys import install as install_keys
+        install_keys(self,'transform')
         self.redraw()
 
     def color(self,parent,c):
@@ -536,6 +539,8 @@ class MovePanel:
         global SESSION
         if self.closed: return
         self.closed=True; self.drag=None
+        from freeform_tools_panel_keys import uninstall as uninstall_keys
+        uninstall_keys(self)
         from freeform_tools_drag_guard import uninstall
         uninstall(self)
         from freeform_tools_snap_input import uninstall as uninstall_snap
@@ -576,7 +581,7 @@ class MoveCommand:
     def __init__(self,mode=0): self.mode=mode
     def GetResources(self):
         icon,title,tip=(('vertex.svg','Mover vértices 3D','Desplaza los vértices con flechas XYZ o coordenadas.'),('rotate.svg','Girar vértices 3D','Gira con aros XYZ o valores numéricos alrededor del centro inicial de la selección.'),('scale.svg','Escalar vértices 3D','Escala con tiradores XYZ o factores numéricos respecto al centro inicial de la selección.'))[self.mode]
-        return {'Pixmap':os.path.join(ICONS,icon),'MenuText':_fftr(title),'ToolTip':_fftr(tip+' También admite sólidos y secciones circulares de tubos; edición proporcional para vértices.'),'Accel':('J, G','J, R','J, S')[self.mode]}
+        return {'Pixmap':os.path.join(ICONS,icon),'MenuText':_fftr(title),'ToolTip':_fftr(tip+' También admite sólidos; edición proporcional para vértices.'),'Accel':('J, G','J, R','J, S')[self.mode]}
     def IsActive(self): return App.ActiveDocument is not None and SESSION is None
     def Activated(self):
         global SESSION
@@ -595,7 +600,7 @@ class MoveCommand:
                 return
             o,indices=selected_move_nodes()
             panel=MovePanel(o,indices,self.mode); SESSION=panel
-            Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()
@@ -628,7 +633,7 @@ class ConvertCommand:
             segments=[]
             for e in o.Shape.Edges:
                 if type(e.Curve).__name__ not in ('Line','LineSegment') or len(e.Vertexes)!=2:
-                    raise ValueError('BETA 0.26.24: solo segmentos rectos; no arcos, splines ni círculos.')
+                    raise ValueError('solo segmentos rectos; no arcos, splines ni círculos.')
                 a,b=[tup(parent_pl.multVec(v.Point)) for v in e.Vertexes]; segments.append((a,b))
             points=[vec(p) for p in chain_segments(segments)]
             result=make_wire(o.Document,points,o.Label+' — Trayectoria 3D')

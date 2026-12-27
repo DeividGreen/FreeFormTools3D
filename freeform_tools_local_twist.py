@@ -23,7 +23,7 @@ def general_modifier_panel():
     for name in required:
         expected=os.path.join(folder,name+'.py')
         if not os.path.isfile(expected):
-            raise ImportError('Instalación incompleta de FreeForm Tools 3D (BETA 0.26.24).\nFalta: '+expected+'\nCierra FreeCAD e instala la carpeta FreeFormTools3D completa del ZIP.')
+            raise ImportError('Instalación incompleta de FreeForm Tools 3D.\nFalta: '+expected+'\nCierra FreeCAD e instala la carpeta FreeFormTools3D completa del ZIP.')
         loaded=sys.modules.get(name)
         if loaded is not None:
             origin=getattr(loaded,'__file__','') or ''
@@ -91,6 +91,8 @@ class LocalPanel:
             c=QtWidgets.QCheckBox(_fftr('Nodo %d — (%.3f; %.3f; %.3f) — profundidad %.3f mm'%(i+1,q.x,q.y,q.z,depth))); c.setEnabled(depth>1e-7); c.setChecked(i in self.locked); rows.addWidget(c); checks[i]=c
         rows.addStretch(); scroll.setWidget(content); layout.addWidget(scroll)
         buttons=QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok|QtWidgets.QDialogButtonBox.Cancel); buttons.accepted.connect(d.accept); buttons.rejected.connect(d.reject); layout.addWidget(buttons); d.resize(530,420)
+        from freeform_tools_ui_help import compact_panel
+        compact_panel(d)
         run=getattr(d,'exec',None) or d.exec_
         if not run(): return
         self.locked={i for i,c in checks.items() if c.isChecked() and c.isEnabled()}; self.lock_button.setText(_fftr('Bloquear vértices (%d)…'%len(self.locked)))
@@ -157,20 +159,32 @@ class LocalPanel:
 
 
 class LocalCommand:
-    def GetResources(self): return {'Accel':'J, T','Pixmap':os.path.join(common.ICONS,'solidlocaltwist.svg'),'MenuText':_fftr('Torsión suave localizada'),'ToolTip':_fftr('Torsión localizada; en retículas UV, giro y escala radial de una sección plana.')}
+    def GetResources(self): return {'Accel':'J, T','Pixmap':os.path.join(common.ICONS,'solidlocaltwist.svg'),'MenuText':_fftr('Torsión suave localizada'),'ToolTip':_fftr('Selecciona un sólido o una malla para torsión localizada por eje X/Y/Z. En CAD también puedes seleccionar una sección.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
         try:
             if hasattr(Gui.Control,'activeDialog') and Gui.Control.activeDialog(): raise ValueError('Cierra primero el panel de tareas activo.')
             sels=Gui.Selection.getSelectionEx()
+            if sels and any("Mesh" in getattr(x.Object,"PropertiesList",()) for x in sels):
+                from freeform_tools_mesh_cad import is_mesh
+                if any(is_mesh(x.Object) for x in sels):
+                    if any(x.Object!=sels[0].Object for x in sels) or not is_mesh(sels[0].Object):
+                        raise ValueError('Selecciona una única malla.')
+                    from freeform_tools_mesh_local_twist import MeshLocalTwistPanel
+                    panel=MeshLocalTwistPanel(sels[0].Object)
+                    common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+                    return
             from freeform_tools_curved_object import is_curved_family
             from freeform_tools_curved_twist_object import is_curved_twist
             same=bool(sels) and all(x.Object==sels[0].Object for x in sels)
             names=[n for x in sels for n in x.SubElementNames] if same else []
             o=sels[0].Object if same else None
             single_face=len(names)==1 and names[0].startswith('Face')
-            if same and names and (getattr(o,'FFT3DUVEditable',False) or not single_face):
+            if same and not names and not is_local(o) and not is_curved_twist(o):
+                from freeform_tools_local_axis import LocalAxisPanel
+                panel=LocalAxisPanel(o)
+            elif same and names and (getattr(o,'FFT3DUVEditable',False) or not single_face):
                 GeneralModifierPanel=general_modifier_panel()
                 panel=GeneralModifierPanel(o,names)
             elif same and is_curved_family(o):
@@ -193,7 +207,7 @@ class LocalCommand:
                         try:panel=GeneralModifierPanel(o,names)
                         except ValueError as general_error:raise general_error from exc
                     else:raise
-            common.SESSION=panel; Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

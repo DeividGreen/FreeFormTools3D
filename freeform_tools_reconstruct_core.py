@@ -477,8 +477,9 @@ def reconstruct(cad,s,names,mode='exact',tol=.001,crest_limit=1.,volume_percent=
 
 
 def _reconstruct(cad,s,names,mode='exact',tol=.001,crest_limit=1.,volume_percent=.5,rim_limit=4e-8,adapt_neighbors=False):
-    start=perf_counter();cad.basic(s);err=cad.bop_error(s)
-    if err:raise ValueError('El sólido original no supera BOP. '+err)
+    from freeform_tools_organic_policy import operation_bop
+    start=perf_counter();source_warnings=operation_bop(cad,s)
+    warnings=[]
     source_time=perf_counter()-start;stage=perf_counter()
     fs,ids,edges,internal=selected(cad,s,names)
     selection_time=perf_counter()-stage;stage=perf_counter()
@@ -501,8 +502,7 @@ def _reconstruct(cad,s,names,mode='exact',tol=.001,crest_limit=1.,volume_percent
         if any(lookup(f) is None for f in outside):raise ValueError('La unificación modificaría caras no seleccionadas; se conserva el original.')
         cad.check_bounds(s,out);cad.equivalent(s,out)
         geometry_time=perf_counter()-stage;stage=perf_counter()
-        e=cad.bop_error(out)
-        if e:raise ValueError('La reconstrucción no supera BOP. Se conserva el original.\n'+e)
+        warnings[:]=operation_bop(cad,out)
         bop_time=perf_counter()-stage
         return out,new,build_time,geometry_time,bop_time
     if mode=='exact':
@@ -550,8 +550,7 @@ def _reconstruct(cad,s,names,mode='exact',tol=.001,crest_limit=1.,volume_percent
             finally:geometry_time+=perf_counter()-stage
             stage=perf_counter()
             try:
-                e=cad.bop_error(result)
-                if e:raise ValueError('La reconstrucción no supera BOP. Se conserva el original.\n'+e)
+                warnings[:]=operation_bop(cad,result)
             finally:bop_time+=perf_counter()-stage
             accepted[:]=[(result,new_faces)]
             adaptation=None if extra is None else dict(details=extra['details'],join=extra['join'])
@@ -601,4 +600,4 @@ def _reconstruct(cad,s,names,mode='exact',tol=.001,crest_limit=1.,volume_percent
         try:
             data=cad.native_relief_data(face,cad.bounds_uv(face));control_poles=tuple(sum(a[1])-a[2]-1 for a in data[:2])
         except Exception:pass
-    return out,dict(adaptation=adaptation,adaptation_note=adaptation_note,control_poles=control_poles,before=len(fs),after=len(new),selected=len(ids),error=err,rim=rim,samples=n,perimeter_angle=max_angle,mode=mode,method=method,volume_before=cad.volume(s),volume_after=cad.volume(out),crease_before=crest,crease_after=seam,sample_hits=hits,volume_check=volume_check,organic=organic,rim_limit=rim_limit,volume_percent=volume_percent if organic else None,topological_tolerance=cad.max_tolerance(out) if organic else None,times=dict(source=source_time,selection=selection_time,build=build_time,geometry=geometry_time,bop=bop_time,total=perf_counter()-start))
+    return out,dict(warnings=warnings,source_warnings=source_warnings,adaptation=adaptation,adaptation_note=adaptation_note,control_poles=control_poles,before=len(fs),after=len(new),selected=len(ids),error=err,rim=rim,samples=n,perimeter_angle=max_angle,mode=mode,method=method,volume_before=cad.volume(s),volume_after=cad.volume(out),crease_before=crest,crease_after=seam,sample_hits=hits,volume_check=volume_check,organic=organic,rim_limit=rim_limit,volume_percent=volume_percent if organic else None,topological_tolerance=cad.max_tolerance(out) if organic else None,times=dict(source=source_time,selection=selection_time,build=build_time,geometry=geometry_time,bop=bop_time,total=perf_counter()-start))

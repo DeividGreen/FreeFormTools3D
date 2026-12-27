@@ -102,6 +102,8 @@ class PoleTangentDialog:
                 self.root=Gui.activeDocument().activeView().getSceneGraph(); self.overlay=coin.SoSeparator(); self.root.addChild(self.overlay)
             except Exception as e: self.overlay=None; report(e)
             self.refresh()
+            from freeform_tools_ui_help import compact_panel
+            compact_panel(self)
             execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
             return self.result if execute()==QtWidgets.QDialog.Accepted else None
         finally:

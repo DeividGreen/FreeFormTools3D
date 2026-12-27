@@ -1,0 +1,3 @@
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+Qt/Coin smoke test: one tolerance, no mode selector, native preview, invalidation, BOP refusal/confirmation, whole-solid selection, cancellation PASS
+Analytic-loss notice and result property PASS

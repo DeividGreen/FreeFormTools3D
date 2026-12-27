@@ -23,6 +23,9 @@ def export_case(path,source,names,values,error,version):
               'adapt_neighbors':bool(values[6]) if mode=='organic' and len(values)>6 else False,
               'source_volume_mm3':float(source.Volume),'source_faces':len(source.Faces),
               'faces':faces,'diagnostic':str(error)}
+    if mode=='auto':
+        metadata.update(beta='0.29.47',rim_tolerance_mm=None,volume_limit_percent=None,
+                        policy='automatic selected-face unification',topology_margin='adaptive local')
     brep=source.exportBrepToString()
     if not brep:raise ValueError('No se pudo exportar la geometría BRep.')
     with ZipFile(path,'w',compression=ZIP_DEFLATED) as z:

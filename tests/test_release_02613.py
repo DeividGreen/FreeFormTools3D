@@ -34,7 +34,7 @@ class Geometry(unittest.TestCase):
     def test_toolbar_complete_and_unique(self):
         tree=ast.parse((ROOT/'freeform_tools_workbench.py').read_text());commands=next(ast.literal_eval(n.value) for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='commands' for t in n.targets));toolbar=next(ast.literal_eval(n.args[1]) for n in ast.walk(tree) if isinstance(n,ast.Call) and getattr(n.func,'attr','')=='appendToolbar')
         gtree=ast.parse((ROOT/'freeform_tools_toolbar.py').read_text());groups=next(ast.literal_eval(n.value) for n in gtree.body if isinstance(n,ast.Assign) and any(getattr(t,'id','')=='GROUPS' for t in n.targets));mapping={g[0]:g[3] for g in groups};all_cmd=[x for c in toolbar if c!='Separator' for x in mapping.get(c,(c,))]
-        self.assertEqual(len(all_cmd),len(set(all_cmd)));self.assertEqual(set(commands),set(all_cmd));self.assertEqual(len(commands),39)
+        self.assertEqual(len(all_cmd),len(set(all_cmd)));self.assertEqual(set(commands),set(all_cmd));self.assertEqual(len(commands),40)
 
 @unittest.skipUnless(HAS,'OCP unavailable')
 class OpenKernel(unittest.TestCase):

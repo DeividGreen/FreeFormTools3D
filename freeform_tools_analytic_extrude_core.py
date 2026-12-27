@@ -14,6 +14,7 @@ def extend(cad, source, index, distance):
     face=original[index]
     origin,n,area=cad.cap_data(face)
     if not math.isfinite(area) or area<=1e-9: raise ValueError('Cara sin área válida.')
+    if hasattr(cad,'local_sweep'):return cad.local_sweep(source,index,n,distance)
     extension=cad.prism(face,tuple(distance*x for x in n))
     added=area*distance
     ev=cad.volume(extension)

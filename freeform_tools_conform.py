@@ -76,15 +76,18 @@ def conform(cad,source,limit=MAX_EDIT_FACES):
             if len(out)>limit:raise ValueError('Compatibilizar la retícula supera %d caras; reduce las divisiones.'%limit)
         if not changed:
             if shape is source:return source
-            cad.check_bounds(source,shape)
-            if not math.isclose(cad.volume(source),cad.volume(shape),rel_tol=.002,abs_tol=1e-7):cad.equivalent(source,shape)
-            err=cad.bop_error(shape)
-            if err:raise ValueError('La compatibilización no supera BOP.\n'+err)
+            if getattr(cad,'organic_policy',False):
+                cad.verify_split(source,shape);cad.organic_bop(shape)
+            else:
+                cad.check_bounds(source,shape)
+                if not math.isclose(cad.volume(source),cad.volume(shape),rel_tol=.002,abs_tol=1e-7):cad.equivalent(source,shape)
+                from freeform_tools_organic_policy import operation_bop
+                operation_bop(cad,shape)
             return shape
         if len(out)>limit:raise ValueError('Compatibilizar la retícula supera %d caras; reduce las divisiones.'%limit)
-        if shape is source:
-            err=cad.bop_error(source)
-            if err:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+err)
+        if shape is source and not getattr(cad,'organic_policy',False):
+            from freeform_tools_organic_policy import operation_bop
+            operation_bop(cad,source)
         if len(out)<=len(faces):raise ValueError('La propagación UV no aumenta las regiones; se conserva el original.')
         shape=cad.sew(out);cad.basic(shape)
         if len(cad.faces(shape))!=len(out):raise ValueError('El cosido no conserva las regiones de compatibilización (%d previstas, %d obtenidas).'%(len(out),len(cad.faces(shape))))

@@ -16,7 +16,7 @@ class GeneralModifierPanel:
     color=MovePanel.color;line=MovePanel.line;sphere=MovePanel.sphere
     def __init__(self,o,names,full=False):
         self.obj=o;self.doc=o.Document;self.view=Gui.activeDocument().activeView();self.root=self.view.getSceneGraph();self.overlay=None;self.closed=False
-        self.source=checked_shape(o);self.signature=self.source.exportBrepToString();self.full=bool(full);self.stack=None
+        self.source=checked_shape(o,organic=True);self.signature=self.source.exportBrepToString();self.full=bool(full);self.stack=None
         from freeform_tools_general_edit_object import TwistCAD
         from freeform_tools_geometry_kind import surface_planar
         from freeform_tools_twist_prepare import clean_planar,ColumnStack
@@ -126,7 +126,18 @@ class GeneralModifierPanel:
             else:
                 if self.stack is not None:s,info=self.stack.build(field)
                 else:
-                    protected=self.protected_field(field);s,info=self.model.build_modifier(protected,'axial')
+                    protected=self.protected_field(field)
+                    try:s,info=self.model.build_modifier(protected,'axial')
+                    except ValueError as exc:
+                        # Full torsion is a spatial field, independent of the
+                        # prepared grid. Retry the original trims only if
+                        # preparation actually changed them. Local modifiers
+                        # retain their existing selection/cap contracts.
+                        if not self.full or self.model.source.exportBrepToString()==self.signature:raise
+                        from freeform_tools_general_edit_object import CAD
+                        from freeform_tools_organic_surface import deform_solid
+                        try:s,info=deform_solid(CAD(),self.source,protected)
+                        except Exception as other:raise ValueError(str(exc)+'\nAlternativa sobre el CAD original: '+str(other)) from other
                     info['protected_caps']=len(getattr(protected,'masks',[]))
             self.cache=(key,s,info)
         return self.cache[1:]
@@ -134,21 +145,32 @@ class GeneralModifierPanel:
         try:
             s,info=self.calculate()
             if s is self.source:self.status.setText(_fftr('Sin cambios: no es necesario reconstruir.'))
-            elif self.stack is not None:self.status.setText(_fftr('BOP correcto; %d columnas; error muestreado %.6g mm.'%(len(self.stack.columns),info['error'])))
-            else:self.status.setText(_fftr('BOP correcto; %d caras; error %.6g mm; ángulo máximo %.3f°; %d tapas protegidas.'%(len(s.Faces),info['error'],info['max_angle'],info.get('protected_caps',0))))
+            elif self.stack is not None:
+                t=_fftr('Sólido validado; %d columnas; error muestreado %.6g mm.'%(len(self.stack.columns),info['error']))
+                if info.get('warnings'):t+=' '+_fftr('Avisos BOP del resultado:')+' '+'; '.join(dict.fromkeys(info['warnings']))
+                self.status.setText(t)
+            else:
+                t='Sólido validado; %d caras; error muestreado %.6g mm.'%(len(s.Faces),info['error'])
+                if 'max_angle' in info:t+=' Ángulo máximo %.3f°.'%info['max_angle']
+                if info.get('warnings'):t+=' Avisos: '+'; '.join(info['warnings'])
+                self.status.setText(_fftr(t))
         except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
         try:
             o=self.doc.getObject(self.obj.Name)
-            if o is None or App.ActiveDocument!=self.doc or checked_shape(o).exportBrepToString()!=self.signature:raise ValueError('El sólido original cambió durante la edición.')
+            if o is None or App.ActiveDocument!=self.doc or checked_shape(o,organic=True).exportBrepToString()!=self.signature:raise ValueError('El sólido original cambió durante la edición.')
             s,info=self.calculate()
             if s is not self.source:
                 self.doc.openTransaction('FreeForm Tools 3D: modificador axial CAD')
                 try:
                     out=save_result(self.doc,o,s,' — Torsión de columnas' if self.stack else ' — Torsión total' if self.full else ' — Modificador axial');out.addProperty('App::PropertyBool','FFT3DUVEditable','FreeForm Tools 3D').FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
-                    for name,value in [('FFT3DSampledError',info['error']),('FFT3DMaxTangentAngle',info['max_angle'])]:
+                    for name,value in [('FFT3DSampledError',info['error']),('FFT3DMaxTangentAngle',info.get('max_angle'))]:
                         if value is not None:
                             out.addProperty('App::PropertyFloat',name,'FreeForm Tools 3D');setattr(out,name,value);out.setEditorMode(name,1)
+                    warnings=list(info.get('warnings',[]))+([info['continuity_warning']] if info.get('continuity_warning') else [])
+                    if warnings:
+                        from freeform_tools_organic_policy import store_warnings
+                        store_warnings(out,warnings,merge=True)
                     self.doc.recompute();self.doc.commitTransaction()
                 except Exception:self.doc.abortTransaction();self.doc.recompute();raise
                 Gui.Selection.clearSelection();Gui.Selection.addSelection(out)

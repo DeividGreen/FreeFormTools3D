@@ -50,10 +50,10 @@ def verify(shape,result,names,tol,field=None):
         if name.startswith('Vertex'):
             p=target(e.Point,axes);peak=max(peak,min((v.Point-p).Length for v in result.Vertexes));continue
         if name.startswith('Edge'):
-            if edges is None:edges=Part.makeCompound(result.Edges)
+            if edges is None:edges=Part.Compound(result.Edges)
             points=e.discretize(Number=33);boundary=edges
         else:
-            if faces is None:faces=Part.makeCompound(result.Faces)
+            if faces is None:faces=Part.Compound(result.Faces)
             vertices,triangles=e.tessellate(max(tol*2,e.BoundBox.DiagonalLength/35,1e-5));boundary=faces
             points=list(vertices)[::max(1,(len(vertices)+79)//80)]
             if type(e.Surface).__name__=='Plane':

@@ -1,0 +1,2 @@
+QStandardPaths: wrong permissions on runtime directory /home/agent/.local/run, 0755 instead of 0700
+PASS dispatch, angle/radius, both drag callbacks, reverse, shaded preview, cache, cancel, save, zero

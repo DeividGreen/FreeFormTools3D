@@ -8,7 +8,7 @@ from freeform_tools_constraints_object import items,make_mask
 class RestrictionPanel:
     def __init__(self,owner,shape,layout,names=(),width=None,reference_only=False):
         self.owner=owner;self.shape=shape;self.names=parse_names(' '.join(names));self.reference_only=reference_only
-        self.group=QtWidgets.QGroupBox(_fftr('Restricciones geométricas (experimental)'));l=QtWidgets.QVBoxLayout(self.group)
+        self.group=QtWidgets.QGroupBox(_fftr('Restricciones geométricas'));l=QtWidgets.QVBoxLayout(self.group)
         note=QtWidgets.QLabel(_fftr('Fija coordenadas en ejes globales XYZ de cada elemento. Selecciona en el visor con Ctrl, elige los ejes y pulsa Añadir. Ej.: Face3:Z fija solo Z; Edge2:XY fija X e Y; Vertex1 fija XYZ. La transición reduce el desplazamiento cerca de la región. Para cambiar ejes ya añadidos, edita la lista y pulsa Aplicar lista. Añadir de nuevo acumula ejes. En caras curvas puede proteger una zona mayor.'));note.setWordWrap(True);l.addWidget(note);self.group.setToolTip(_fftr(note.text()));note.hide()
         if reference_only:
             note=QtWidgets.QLabel(_fftr('Jaula reeditada: los nombres corresponden a su BRep base, no a la geometría deformada. Usa los identificadores originales.'));note.setWordWrap(True);l.addWidget(note)

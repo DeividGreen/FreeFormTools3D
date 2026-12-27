@@ -1,7 +1,7 @@
 """Shared UV boundary checks independent of 3D area integration."""
 import numpy as np
 
-def rectangular_boundary(cad,f):
+def rectangular_boundary(cad,f,eps=1e-7):
     """Independent UV trim check for a valid nonperiodic rectangular face.
 
     3-D surface area integration can depend on the trim segmentation. This
@@ -11,7 +11,7 @@ def rectangular_boundary(cad,f):
     try:
         wires=cad.wires(f);edges=cad.face_edges(f)
         if len(wires)!=1 or len(wires[0])!=len(edges) or len(edges)<4:return False
-        a,b,c,d=map(float,cad.bounds_uv(f));width=np.array([b-a,d-c]);lo=np.array([a,c]);eps=1e-7
+        a,b,c,d=map(float,cad.bounds_uv(f));width=np.array([b-a,d-c]);lo=np.array([a,c])
         if not np.isfinite(np.r_[width,lo]).all() or min(width)<=1e-14:return False
         sides=[[] for _ in range(4)]
         for e in wires[0]:

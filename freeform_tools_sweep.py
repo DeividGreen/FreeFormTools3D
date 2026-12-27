@@ -21,7 +21,7 @@ class SweepDialog:
         self.path=path; self.profiles=profiles; self.obj=obj; self.root=None; self.overlay=None; self.result=None; self.validated=None
         self.dialog=QtWidgets.QDialog(Gui.getMainWindow()); self.dialog.setWindowTitle(_fftr('Asistente de barridos 3D')); self.dialog.resize(690,690)
         layout=QtWidgets.QVBoxLayout(self.dialog)
-        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+
         label=QtWidgets.QLabel(_fftr('Trayectoria: '+path.Label)); label.setWordWrap(True); layout.addWidget(label); self.dialog.setToolTip(_fftr('Marca un perfil al inicio para sección constante, o perfiles al 0 % y 100 % más los intermedios que desees. Se ordenan por distancia automáticamente.'))
         self.list=QtWidgets.QListWidget(); layout.addWidget(self.list,1)
         # Sort the display in the normal path direction; actual sweep order follows Reverse.
@@ -119,6 +119,8 @@ class SweepDialog:
                     d.accept()
                 except Exception as exc: status.setText(_fftr(str(exc)))
             buttons.accepted.connect(apply)
+            from freeform_tools_ui_help import compact_panel
+            compact_panel(d)
             execute=getattr(d,'exec',None) or d.exec_
             if execute()==QtWidgets.QDialog.Accepted:
                 for name,order in result.items():
@@ -175,6 +177,8 @@ class SweepDialog:
             try:
                 self.root=Gui.activeDocument().activeView().getSceneGraph(); self.overlay=coin.SoSeparator(); self.root.addChild(self.overlay)
             except Exception as exc: self.overlay=None; report(exc)
+            from freeform_tools_ui_help import compact_panel
+            compact_panel(self)
             execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
             return self.result if execute()==QtWidgets.QDialog.Accepted else None
         finally:

@@ -7,6 +7,53 @@ from freeform_tools_uv_core import partition
 from freeform_tools_uv_boundary import rectangular_boundary
 
 class CAD(PrepareCAD):
+    organic_policy=True
+    def organic_bop(self,shape):
+        from freeform_tools_organic_policy import bop
+        return bop(shape)
+    def verify_partition(self,f,parts):
+        from freeform_tools_organic_surface import verify_support_partition
+        return verify_support_partition(f,parts,.01)
+    def verify_split(self,source,result,force=False):
+        from freeform_tools_organic_policy import boundary_euler as euler
+        if euler(source)!=euler(result):raise ValueError('Ha cambiado la topología global de la subdivisión.')
+        # All output regions are copied from or intersected with the source
+        # exact support. Additional solid sampling is needed only if sewing
+        # moved boundaries or kernel mass/bounds disagree appreciably.
+        need=force or getattr(self,'sew_info',{}).get('sew_margin',0)>.001
+        if not math.isclose(source.Volume,result.Volume,rel_tol=.002,abs_tol=1e-7):need=True
+        try:self.check_bounds(source,result)
+        except ValueError:need=True
+        if not need:return 0.
+        from freeform_tools_organic_surface import verify_exact_shell
+        return verify_exact_shell(source,result,.05)
+    def split_native(self,source,face_parts):
+        from freeform_tools_organic_policy import validate_basic,bop
+        cuts=[]
+        for f,parts in face_parts:
+            local=[]
+            for patch in parts:
+                for e in patch.Edges:
+                    if e.Length<=1e-8:continue
+                    p=e.valueAt((e.FirstParameter+e.LastParameter)/2)
+                    if min(Part.Vertex(p).distToShape(x)[0] for x in f.Edges)<=1e-5:continue
+                    if any(abs(x.Length-e.Length)<=1e-5 and Part.Vertex(p).distToShape(x)[0]<=1e-5 for x in local):continue
+                    local.append(e)
+            cuts.extend((e,f) for e in local)
+        if not cuts:raise ValueError('No se localizaron cortes interiores nativos.')
+        left,right=Part.makeSplitShape(source,cuts)
+        fs=[]
+        for item in list(left)+list(right):
+            for f in item.Faces:
+                if not any(f.isSame(x) for x in fs):fs.append(f)
+        shell=Part.makeShell(fs)
+        if not shell.isClosed() or not shell.isValid():raise ValueError('El corte nativo no cierra la envolvente.')
+        s=Part.makeSolid(shell)
+        if s.Volume<0:s.reverse()
+        validate_basic(s);issues=bop(s)
+        return s,dict(sew_method='native split',sew_margin=0.,topological_tolerance=float(s.getTolerance(1)),warnings=issues)
+
+
     def cylinder_rims(self,shape):
         fs=shape.Faces
         sides=[f for f in fs if type(f.Surface).__name__=='Cylinder']
@@ -85,22 +132,33 @@ class CAD(PrepareCAD):
             out.append(self.orient(q,f,p))
         return out
     def sew(self,faces):
-        faces=list(faces)
-        try:s=super().sew(faces)
-        except Exception as original:
-            from freeform_tools_sewing import inherited_margin,sew_solid
-            tol=inherited_margin(faces)
-            if tol is None:raise
-            import FreeCAD as App
-            try:s=sew_solid(App,Part,faces,tol,force_native=True)
-            except Exception as exc:raise ValueError(str(original)+' Cosido compatible: '+str(exc)) from exc
-        if len(s.Vertexes)>500 or len(s.Edges)>1500:raise ValueError('La subdivisión supera 500 vértices o 1500 aristas.')
+        from freeform_tools_sewing import sew_adaptive
+        from freeform_tools_organic_policy import MAX_VERTICES,MAX_EDGES
+        import FreeCAD as App
+        s,self.sew_info=sew_adaptive(App,Part,faces,exact_support=True)
+        if len(s.Vertexes)>MAX_VERTICES or len(s.Edges)>MAX_EDGES:
+            raise ValueError('Presupuesto de topología de subdivisión superado.')
         return s
 
 def build_uv(shape,ids,nu,nv):return partition(CAD(),shape,ids,nu,nv)
 
 
 def build_uv_mode(shape,ids,nu,nv,mode='exact',strength=.5,protect=True,angle=30.,manual=(),extra_refinement=False):
+    if mode not in ('exact','smooth'):raise ValueError('Modo de subdivisión desconocido.')
+    if not math.isfinite(strength) or not 0<=strength<=1 or not math.isfinite(angle) or not 1<=angle<=90:
+        raise ValueError('Parámetros de suavizado no válidos.')
+    ids=tuple(ids)
+    if any(not isinstance(i,int) or not 0<=i<len(shape.Edges) for i in manual):raise ValueError('Arista protegida no válida.')
+    try:return _build_uv_mode(shape,ids,nu,nv,mode,strength,protect,angle,manual,extra_refinement)
+    except ValueError as exc:
+        if mode!='smooth' or strength==0:raise
+        from freeform_tools_organic_surface import smooth_trimmed
+        from freeform_tools_general_edit_object import CAD
+        result,info=smooth_trimmed(CAD(),shape,ids,nu,nv,strength,protect,angle,manual)
+        info.setdefault('warnings',[]).append('Se utilizó la alternativa con contornos CAD.')
+        return result,info
+
+def _build_uv_mode(shape,ids,nu,nv,mode='exact',strength=.5,protect=True,angle=30.,manual=(),extra_refinement=False):
     """Keep exact partition untouched; only opt-in smoothing changes geometry."""
     if mode not in ('exact','smooth'):raise ValueError('Modo de subdivisión desconocido.')
     if mode=='exact' or strength==0:return build_uv(shape,ids,nu,nv)

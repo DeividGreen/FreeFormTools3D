@@ -66,9 +66,9 @@ def compact_candidates(cad,f,bounds,old):
         yield (p,list(a+(b-a)*ku),mu,list(c+(d-c)*kv),mv,float(e.max()),float(max(e[0].max(),e[-1].max(),e[:,0].max(),e[:,-1].max())))
 
 
-def face_candidates(cad,f,tol,rim_limit):
+def face_candidates(cad,f,tol,rim_limit,tangent_limit=1.,uv_eps=1e-7):
     """Prepare independently checked candidates without sewing or BOP."""
-    if not rectangular_boundary(cad,f):raise ValueError('Requiere cara rectangular UV sin polos ni agujeros.')
+    if not rectangular_boundary(cad,f,uv_eps):raise ValueError('Requiere cara rectangular UV sin polos ni agujeros.')
     bounds=cad.bounds_uv(f);old=cad.native_relief_data(f,bounds)
     if old is None:raise ValueError('Requiere soporte B-spline no periódico.')
     old_count=count(old);old_n=math.prod(old_count)
@@ -78,7 +78,7 @@ def face_candidates(cad,f,tol,rim_limit):
         new=cad.native_relief_data(g,cad.bounds_uv(g));n=count(new)
         if math.prod(n)>=old_n:return
         error,rim,angle,ns=measure(cad,f,g,old,new,bounds)
-        if error>tol or rim>rim_limit or angle>1.:raise ValueError('%s: interior %.6g mm, perímetro %.6g mm, tangencia %.6g°.'%(method,error,rim,angle))
+        if error>tol or rim>rim_limit or angle>tangent_limit:raise ValueError('%s: interior %.6g mm, perímetro %.6g mm, tangencia %.6g°.'%(method,error,rim,angle))
         candidates.append((math.prod(n),g,dict(before=old_count,after=n,degree_before=tuple(x[2] for x in old[:2]),degree_after=tuple(x[2] for x in new[:2]),knots_before=tuple(len(x[0]) for x in old[:2]),knots_after=tuple(len(x[0]) for x in new[:2]),error=error,rim=rim,angle=angle,samples=ns,method=method)))
     # Native knot removal: retain rational weights and use a conservative per-step budget.
     for fraction in (.25,.025):
@@ -111,8 +111,8 @@ def simplify(cad,s,names,tol=.02,volume_percent=.5,rim_limit=1e-6):
     if old is None:raise ValueError('Simplificación: requiere soporte B-spline no periódico.')
     old_count=count(old);old_n=math.prod(old_count)
     if old_n<=4:raise ValueError('La superficie ya tiene la mínima retícula de control.')
-    cad.basic(s);err=cad.bop_error(s)
-    if err:raise ValueError('El sólido original no supera BOP. '+err)
+    from freeform_tools_organic_policy import operation_bop
+    source_warnings=operation_bop(cad,s)
     source_tol=cad.max_tolerance(s);vol=cad.volume(s)
     if not math.isfinite(source_tol) or not math.isfinite(vol) or vol<=0:raise ValueError('Sólido original no válido.')
     limit=vol*volume_percent/100;failures=[];candidates=[]
@@ -128,9 +128,8 @@ def simplify(cad,s,names,tol=.02,volume_percent=.5,rim_limit=1e-6):
             if not math.isfinite(t) or t>max(source_tol,2*rim_limit,1e-7)+1e-12:raise ValueError('Tolerancia topológica excesiva.')
             delta=abs(cad.volume(out)-vol)
             if not math.isfinite(delta) or delta>limit:raise ValueError('Variación de volumen excesiva.')
-            err=cad.bop_error(out)
-            if err:raise ValueError('La simplificación no supera BOP. '+err)
-            info.update(faces=len(fs),volume_percent=100*delta/vol,seconds=perf_counter()-start)
+            warnings=operation_bop(cad,out)
+            info.update(warnings=warnings,source_warnings=source_warnings,faces=len(fs),volume_percent=100*delta/vol,seconds=perf_counter()-start)
             return out,info
         except Exception as exc:failures.append(str(exc))
     raise ValueError('No se encontró una simplificación que reduzca los polos y conserve el sólido dentro de las tolerancias. Se conserva el original.\n'+'\n'.join(failures[-4:]))
@@ -147,8 +146,8 @@ def simplify_many(cad,s,names,tol=.02,volume_percent=.5,rim_limit=1e-6):
     fs=cad.faces(s);names=tuple(names)
     if not 2<=len(names)<=12 or len(set(names))!=len(names) or any(not n.startswith('Face') or not n[4:].isdigit() or not 1<=int(n[4:])<=len(fs) for n in names):raise ValueError('Simplificación múltiple: selecciona de 2 a 12 caras distintas.')
     ids=[int(n[4:])-1 for n in names]
-    cad.basic(s);err=cad.bop_error(s)
-    if err:raise ValueError('El sólido original no supera BOP. '+err)
+    from freeform_tools_organic_policy import operation_bop
+    source_warnings=operation_bop(cad,s)
     source_tol=cad.max_tolerance(s);vol=cad.volume(s)
     if not math.isfinite(source_tol) or not math.isfinite(vol) or vol<=0:raise ValueError('Sólido original no válido.')
     changed={};skipped={};details={}
@@ -184,7 +183,6 @@ def simplify_many(cad,s,names,tol=.02,volume_percent=.5,rim_limit=1e-6):
     if not math.isfinite(t) or t>max(source_tol,2*rim_limit,1e-7)+1e-12:raise ValueError('Tolerancia topológica excesiva.')
     delta=abs(cad.volume(out)-vol)
     if not math.isfinite(delta) or delta>vol*volume_percent/100:raise ValueError('Variación de volumen múltiple excesiva. Se conserva el original.')
-    err=cad.bop_error(out)
-    if err:raise ValueError('La simplificación múltiple no supera BOP. Se conserva el original. '+err)
+    warnings=operation_bop(cad,out)
     before=sum(math.prod(d['before']) for d in details.values());after=sum(math.prod(d['after']) for d in details.values())
-    return out,dict(batch=True,faces=len(fs),requested=len(ids),changed=len(changed),skipped=skipped,details=details,before_total=before,after_total=after,error=max(d['error'] for d in details.values()),rim=max(d['rim'] for d in details.values()),angle=max(d['angle'] for d in details.values()),volume_percent=100*delta/vol,seconds=perf_counter()-start)
+    return out,dict(warnings=warnings,source_warnings=source_warnings,batch=True,faces=len(fs),requested=len(ids),changed=len(changed),skipped=skipped,details=details,before_total=before,after_total=after,error=max(d['error'] for d in details.values()),rim=max(d['rim'] for d in details.values()),angle=max(d['angle'] for d in details.values()),volume_percent=100*delta/vol,seconds=perf_counter()-start)

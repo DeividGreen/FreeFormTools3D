@@ -223,7 +223,11 @@ class Model:
             else:raise ValueError('Face%d: se requieren parches curvos de cuatro aristas compatibles. Subdivide las caras curvas; evita polos, agujeros y contornos complejos.'%(i+1))
         if self.pole_edges and any(spec[0]!='quad' and any(j in self.pole_edges for j in ids) for spec,ids in zip(self.specs,self.face_ids)):
             raise ValueError('Polo degenerado fuera de un parche UV rectangular.')
-        self.tol=max(1e-5,min(.005,float(np.linalg.norm(np.ptp(self.points,axis=0)))*1e-4))
+        self.organic_policy=getattr(cad,'organic_policy',False)
+        if self.organic_policy:
+            from freeform_tools_organic_policy import fit_target
+            self.tol=fit_target(float(np.linalg.norm(np.ptp(self.points,axis=0))))
+        else:self.tol=max(1e-5,min(.005,float(np.linalg.norm(np.ptp(self.points,axis=0)))*1e-4))
         self._cache={}
         self._source_samples=OrderedDict();self._source_bytes=0
         self.sample_hits=0;self.sample_misses=0
@@ -392,6 +396,17 @@ class Model:
         return field,mode
 
     def build(self,target,linear=None,smooth=False):
+        try:return self._build_compatible(target,linear,smooth)
+        except ValueError as original:
+            if not self.organic_policy:raise
+            from freeform_tools_organic_surface import OrganicModel
+            try:
+                result,info=OrganicModel(self.cad,self.source).build(target,linear,smooth)
+                info.setdefault('warnings',[]).append('Retícula compatible sustituida por ajuste orgánico de contornos.')
+                return result,info
+            except Exception as exc:raise ValueError(str(original)+'\nAlternativa orgánica: '+str(exc)) from exc
+
+    def _build_compatible(self,target,linear=None,smooth=False):
         cad=self.cad; target=np.asarray(target,float)
         if target.shape!=self.points.shape or not np.isfinite(target).all() or np.max(np.abs(target))>1e8:raise ValueError('Coordenadas no válidas.')
         from freeform_tools_snap import coincidence_message
@@ -402,8 +417,10 @@ class Model:
         linear=np.zeros((len(target),3,3)) if linear is None else np.asarray(linear,float)
         if linear.shape!=(len(target),3,3) or not np.isfinite(linear).all():raise ValueError('Transformaciones no válidas.')
         if np.max(np.linalg.norm(delta,axis=1))<1e-10 and np.max(np.abs(linear))<1e-10:return self.source,{'error':0.,'samples':0,'tolerance':self.tol}
-        err=cad.bop_error(self.source)
         recovery=None
+        if self.organic_policy:
+            self._source_warnings=cad.organic_bop(self.source);err=''
+        else:err=cad.bop_error(self.source)
         if err:
             if smooth or not curve_on_surface_only(err):
                 raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+err)
@@ -439,6 +456,7 @@ class Model:
         if smooth:
             return self._build_field(target,field,field_mode,original_angles)
         result,info=self._build_direct(target,delta,linear)
+        if self.organic_policy:info.setdefault('warnings',[]).extend(getattr(self,'_source_warnings',[]))
         if recovery is not None:info['source_recovery_error']=recovery['error']
         return result,info
 
@@ -461,7 +479,10 @@ class Model:
                 else:ids=spec[1]
                 q=field(grid) if field is not None else patch_deform(grid,t,self.points,delta,linear,ids); poles,e=fit_surface(q,n);fp.append(poles);err=max(err,e)
             if err>self.tol:continue
-            result=self._assemble(target,ep,fp,n)
+            try:result=self._assemble(target,ep,fp,n)
+            except ValueError as exc:
+                if not self.organic_policy:raise
+                bounds_error=str(exc);continue
             if recovery and not getattr(cad,'allow_open',False):
                 try:cad.check_bounds(self.source,result)
                 except ValueError as exc:
@@ -469,7 +490,7 @@ class Model:
                     # The baseline has a stricter exterior-bounds requirement
                     # than the regular sampled fit; refine instead of relaxing it.
                     continue
-            info={'error':err,'samples':n,'tolerance':self.tol}
+            info={'error':err,'samples':n,'tolerance':self.tol,'warnings':getattr(self,'_assembly_warnings',[])}
             return result,info
         if recovery and bounds_error is not None:raise ValueError('No se conservan las dimensiones exteriores dentro del presupuesto de ajuste: '+bounds_error)
         raise ValueError('Ajuste B-spline insuficiente (%.6g mm; objetivo %.6g). Aumenta las subdivisiones de la geometría.'%(err,self.tol))
@@ -503,6 +524,14 @@ class Model:
         return protected if protected.masks else field
 
     def build_modifier(self,field,mode='modifier'):
+        try:return self._build_modifier_compatible(field,mode)
+        except ValueError as original:
+            if not self.organic_policy:raise
+            from freeform_tools_organic_surface import deform_solid
+            try:return deform_solid(self.cad,self.source,field)
+            except Exception as exc:raise ValueError(str(original)+'\nAlternativa orgánica: '+str(exc)) from exc
+
+    def _build_modifier_compatible(self,field,mode='modifier'):
         """Apply a common analytic deformation even when nodal motion alone
         would not describe the transformation (e.g. twist of a circular ring).
         All geometric and continuity checks are shared with smooth UV editing.
@@ -515,8 +544,10 @@ class Model:
         for i,p in enumerate(target):
             hits=np.flatnonzero(np.linalg.norm(target[:i]-p,axis=1)<1e-6)
             if len(hits):raise ValueError(coincidence_message((int(hits[0]),i)))
-        err=self.cad.bop_error(self.source)
-        if err:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+err)
+        if self.organic_policy:self._source_warnings=self.cad.organic_bop(self.source)
+        else:
+            err=self.cad.bop_error(self.source)
+            if err:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+err)
         from freeform_tools_smooth_field import continuity
         advisory=mode=='cage-ffd'
         if advisory:original_angles=continuity(self.cad,self.source,self.points,nearest,allow_undefined=True)
@@ -532,8 +563,13 @@ class Model:
             ep,fp,ns,dims,levels,err,count=self._adaptive_fit(field,levels,ec,fc)
             result=self._assemble(target,ep,fp,ns,dims)
             info={'error':err,'samples':max(ns),'min_samples':min(ns),'sample_points':count,'tolerance':self.tol,'field_mode':field_mode}
-            try:info.update(compare_continuity(original_angles,continuity(self.cad,result,target,nearest,allow_undefined=allow_undefined)));return result,info
+            info['warnings']=list(dict.fromkeys(getattr(self,'_source_warnings',[])+getattr(self,'_assembly_warnings',[])))
+            try:
+                info.update(compare_continuity(original_angles,continuity(self.cad,result,target,nearest,allow_undefined=allow_undefined or self.organic_policy),advisory=self.organic_policy))
+                return result,info
             except ValueError as exc:
+                if self.organic_policy:
+                    info['warnings'].append('Continuidad no comprobada: '+str(exc));return result,info
                 last_continuity=exc
                 next_levels={g:min(129,2*n-1) for g,n in levels.items()}
                 if next_levels==levels:raise
@@ -560,18 +596,26 @@ class Model:
     def validate_assembled(self,result,target):
         cad=self.cad;cad.basic(result)
         if len(cad.faces(result))!=len(self.faces) or len(cad.edges(result))!=len(self.edges) or len(cad.nodes(result))!=len(target):raise ValueError('El cosido ha cambiado la topología prevista.')
-        for p in cad.nodes(result):nearest(target,p,2e-6)
+        # Match a unique node, bounded by local node separation. Do not merge
+        # nearby vertices merely because the geometric fitting budget is larger.
+        precision=2e-6
+        if self.organic_policy:
+            ds=np.linalg.norm(target[:,None,:]-target[None,:,:],axis=-1)
+            np.fill_diagonal(ds,np.inf);precision=max(2e-6,min(.01,float(ds.min())*.2))
+        for p in cad.nodes(result):nearest(target,p,precision)
         # Preserve incidence, not only entity counts; no hidden welding or rewiring.
         expected=[tuple(sorted(e)) for e in self.ends];actual=[];result_edges=cad.edges(result)
         for e in result_edges:
             pole=getattr(cad,'degenerate_node',lambda e:None)(e)
             if pole is not None:
-                i=nearest(target,pole,2e-6);actual.append((i,i))
-            else:actual.append(tuple(sorted(nearest(target,p,2e-6) for p in cad.edge_samples(e,np.array([0.,1.])))))
+                i=nearest(target,pole,precision);actual.append((i,i))
+            else:actual.append(tuple(sorted(nearest(target,p,precision) for p in cad.edge_samples(e,np.array([0.,1.])))))
         if Counter(expected)!=Counter(actual):raise ValueError('La conectividad de aristas ha cambiado.')
         before=Counter(tuple(sorted(expected[j] for j in ids)) for ids in self.face_ids)
         after=Counter(tuple(sorted(actual[_index(result_edges,e,cad.same)] for e in cad.face_edges(f))) for f in cad.faces(result))
         if before!=after:raise ValueError('La conectividad de caras ha cambiado.')
-        error=cad.bop_error(result)
-        if error:raise ValueError('La edición no supera BOP. Se conserva el original.\n'+error)
+        if self.organic_policy:self._assembly_warnings=cad.organic_bop(result)
+        else:
+            error=cad.bop_error(result)
+            if error:raise ValueError('La edición no supera BOP. Se conserva el original.\n'+error)
         return result

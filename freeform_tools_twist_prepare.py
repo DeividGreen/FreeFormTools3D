@@ -9,7 +9,10 @@ def clean_planar(cad,s):
     q=cad.refine(s)
     if len(cad.nodes(q))>=len(cad.nodes(s)):return s
     cad.basic(q);cad.check_bounds(s,q)
-    if len(cad.faces(q))!=len(cad.faces(s)) or not math.isclose(cad.volume(s),cad.volume(q),rel_tol=1e-8,abs_tol=1e-7) or cad.bop_error(s) or cad.bop_error(q):return s
+    if len(cad.faces(q))!=len(cad.faces(s)) or not math.isclose(cad.volume(s),cad.volume(q),rel_tol=1e-8,abs_tol=1e-7):return s
+    from freeform_tools_organic_policy import operation_bop
+    try:operation_bop(cad,s);operation_bop(cad,q)
+    except ValueError:return s
     # Same face areas and planar support, not only volume/bounds.
     for f in cad.faces(s):
         if not any(cad.same_planar_region(f,g) for g in cad.faces(q)):return s
@@ -24,9 +27,8 @@ class ColumnStack:
     def __init__(self,cad,source,center,axis):
         self.cad=cad;self.source=source;self.center=np.asarray(center,float);self.axis=np.asarray(axis,float).copy();self.axis/=np.linalg.norm(self.axis)
         axis=self.axis;center=self.center;parts=[];planes=[]
-        cad.basic(source)
-        err=cad.bop_error(source)
-        if err:raise ValueError('El original no supera BOP. Prepara CAD (J, N).')
+        from freeform_tools_organic_policy import operation_bop
+        self.source_warnings=operation_bop(cad,source)
         for f in cad.faces(source):
             a,b,c,d=cad.bounds_uv(f)
             if cad.planar(f):
@@ -94,6 +96,7 @@ class ColumnStack:
         # Join the bottom plate, all columns, then the top plate.
         result=cad.fuse_parts([parts[0]]+parts[2:]+[parts[1]])
         cad.basic(result)
-        if cad.bop_error(result):raise ValueError('La torsión de columnas no supera BOP. Se conserva el original.')
+        from freeform_tools_organic_policy import operation_bop
+        warnings=operation_bop(cad,result)
         if not math.isclose(cad.volume(result),self.volume,rel_tol=2e-4,abs_tol=1e-5):raise ValueError('El volumen de la torsión no coincide con el de partida.')
-        return result,{'error':error,'max_angle':None,'protected_caps':4,'column_count':len(self.columns)}
+        return result,{'warnings':warnings,'source_warnings':self.source_warnings,'error':error,'max_angle':None,'protected_caps':4,'column_count':len(self.columns)}

@@ -99,7 +99,7 @@ class ExtrudePanel:
 
 class ExtrudeCommand:
     def GetResources(self):
-        return {'Accel':'J, E','Pixmap':os.path.join(common.ICONS,'solidextrude.svg'),'MenuText':_fftr('Extruir cara de sólido 3D'),'ToolTip':_fftr('Extruye una cara plana (distancia negativa: vaciado ciego de sección constante), conservando el anillo de vértices original. Admite caras planas perforadas y parches curvos UV compatibles (experimental, dirección normal central). En tubos abre el editor para prolongar un extremo.')}
+        return {'Accel':'J, E','Pixmap':os.path.join(common.ICONS,'solidextrude.svg'),'MenuText':_fftr('Extruir cara de sólido 3D'),'ToolTip':_fftr('Extruye una cara plana (distancia negativa: vaciado ciego de sección constante), conservando el anillo de vértices original. Admite caras planas perforadas y parches curvos UV compatibles (dirección normal central).')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -132,7 +132,7 @@ class ExtrudeCommand:
                     if type(checked_shape(o).getElement(name).Surface).__name__=='Plane':raise
                     from freeform_tools_curved_local import SurfaceExtrudePanel
                     panel=SurfaceExtrudePanel(o,name)
-            common.SESSION=panel; Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

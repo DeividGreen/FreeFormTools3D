@@ -53,5 +53,8 @@ def save_result(doc,o,s,suffix):
     result=doc.addObject('Part::Feature','FFT3DLocalFace'); result.addProperty('App::PropertyString','FFT3DGeometry','FreeForm Tools 3D').FFT3DGeometry=geometry_tag(s); result.setEditorMode('FFT3DGeometry',1)
     result.Shape=s; result.Label=o.Label+suffix; result.ViewObject.ShapeColor=o.ViewObject.ShapeColor; result.ViewObject.DisplayMode='Flat Lines'; doc.recompute()
     if result.Shape.isNull() or not result.Shape.isValid() or len(result.Shape.Faces)!=len(s.Faces): raise ValueError('No se pudo guardar la modificación.')
+    if result.Shape.Solids:
+        from freeform_tools_organic_policy import record_solid_warnings
+        record_solid_warnings(result,result.Shape)
     o.ViewObject.Visibility=False; result.ViewObject.Visibility=True
     return result

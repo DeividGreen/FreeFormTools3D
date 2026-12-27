@@ -37,7 +37,7 @@ class TangentPanel:
         self.edge=self.make_edge(self.points,self.values)
         self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Manejadores de tangencia 3D'))
         layout=QtWidgets.QVBoxLayout(self.form)
-        title=QtWidgets.QLabel(_fftr('<b>Tangencias gráficas · BETA 0.26.24</b>')); layout.addWidget(title)
+        title=QtWidgets.QLabel(); layout.addWidget(title); title.hide()
         note=QtWidgets.QLabel(_fftr(('Arrastra los manejadores de dirección. Los puntos de paso permanecen fijos; la longitud del manejador es solo visual.' if self.interpolated else 'Arrastra los polos adyacentes a los extremos. Los extremos no se mueven. La longitud del manejador es la distancia real entre polos.')+' Verde: inicio. Violeta: final. Aceptar aplica; Cancelar descarta.')); note.setWordWrap(True); layout.addWidget(note)
         self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         if len(self.points)==3 and not self.interpolated:
@@ -211,7 +211,7 @@ class TangentGizmoCommand:
                 if len(curves)!=1: raise ValueError('Selecciona una B-spline de FreeForm Tools 3D o su polígono de control.')
                 obj=curves[0]
             panel=TangentPanel(obj); common.SESSION=panel
-            Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()

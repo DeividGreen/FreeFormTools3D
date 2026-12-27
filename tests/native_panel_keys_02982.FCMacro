@@ -1,0 +1,62 @@
+"""Exercise the actual task panel controls and Qt keyboard delivery in FreeCAD."""
+import os,sys,traceback
+import FreeCAD as App, FreeCADGui as Gui, Part
+from PySide import QtCore,QtWidgets,QtGui
+sys.path.insert(0,os.environ['FFT3D_TEST_ROOT'])
+from freeform_tools_solid import SolidPanel,selected
+from freeform_tools_paint import PaintPanel
+from freeform_tools_ui_help import compact_panel
+from freeform_tools_commands import tup
+log=open(os.environ.get('FFT3D_TEST_LOG','/tmp/fft_native_keys82.log'),'w',buffering=1)
+doc=App.newDocument('KeyTest')
+obj=doc.addObject('Part::Feature','Box');obj.Shape=Part.makeBox(20,20,20);doc.recompute()
+view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll()
+
+def run():
+    panel=None
+    try:
+        log.write('FreeCAD '+str(App.Version()[:3])+'\n')
+        w=view.graphicsView().viewport(); Q=QtCore.Qt
+        def key(k,mod=Q.ShiftModifier,target=None):
+            receiver=w if target is None else target
+            for kind in (QtCore.QEvent.ShortcutOverride,QtCore.QEvent.KeyPress,QtCore.QEvent.KeyRelease):
+                QtWidgets.QApplication.sendEvent(receiver,QtGui.QKeyEvent(kind,k,mod,chr(k)))
+        def show(p):
+            compact_panel(p);Gui.Control.showDialog(p);p.activate()
+            QtWidgets.QApplication.processEvents()
+            w.setFocus();QtWidgets.QApplication.processEvents()
+        Gui.Selection.addSelection(obj,'Vertex1')
+        original=obj.Shape.exportBrepToString();panel=SolidPanel(*selected());show(panel)
+        assert panel.tabs.currentIndex()==0
+        panel.relative_fields[0].setValue(1.25)
+        key(Q.Key_R);assert panel.tabs.currentIndex()==1
+        panel.angle_fields[2].setValue(5)
+        key(Q.Key_S);assert panel.tabs.currentIndex()==2
+        panel.scale_fields[0].setValue(1.1)
+        key(Q.Key_G);assert panel.tabs.currentIndex()==0
+        assert abs(panel.relative_fields[0].value()-1.25)<1e-8
+        assert panel.angles[2]==5 and panel.factors[0]==1.1
+        assert obj.Shape.exportBrepToString()==original
+        panel.tabs.setTabEnabled(1,False);key(Q.Key_R);assert panel.tabs.currentIndex()==0
+        panel.tabs.setTabEnabled(1,True)
+        key(Q.Key_R,target=panel.fields[0]);assert panel.tabs.currentIndex()==0
+        key(Q.Key_R,mod=Q.NoModifier);assert panel.tabs.currentIndex()==0
+        log.write('PASS CAD transform switching, retained parameters, no commit, disabled tab and field focus\n')
+        panel.reject();old=panel;panel=None;assert old._mode_keys is None
+        Gui.Selection.clearSelection()
+        panel=PaintPanel(obj,[]);show(panel)
+        panel.set_selection({'Vertex1'})
+        key(Q.Key_V);assert panel.selected=={'Vertex1'}
+        key(Q.Key_E);assert panel.current()=='Edge' and not panel.selected
+        panel.set_selection({'Edge1'})
+        key(Q.Key_F);assert panel.current()=='Face' and not panel.selected
+        panel.set_selection({'Face1'})
+        key(Q.Key_V);assert panel.current()=='Vertex' and not panel.selected
+        log.write('PASS selector: Vertex/Edge/Face, no reset on same mode, normal clear on switch\n')
+        old=panel;panel.reject();panel=None;assert old._mode_keys is None
+        log.write('PASS cleanup\nPASS ALL\n')
+    except Exception:log.write(traceback.format_exc())
+    finally:
+        if panel is not None:panel.reject()
+        log.close();App.closeDocument(doc.Name);Gui.getMainWindow().close()
+QtCore.QTimer.singleShot(500,run)

@@ -135,7 +135,7 @@ class DirectModel:
         except ValueError as exc:raise DirectUnavailable(str(exc)) from exc
         if len(self.faces)>MAX_FACES:raise DirectUnavailable('Demasiadas caras para el ajuste directo inicial.')
         self.margin=float(cad.direct_margin(s))
-        if not math.isfinite(self.margin) or self.margin>2e-6 or self.margin<1e-7:raise DirectUnavailable('Margen original fuera del intervalo directo.')
+        if not math.isfinite(self.margin) or self.margin>2e-6 or self.margin<1e-7:raise DirectUnavailable('Ruta exacta opcional no disponible: tolerancia de origen %.6g mm (intervalo nominal 0.0000001–0.000002 mm). Se intentan ajustes orgánicos.'%self.margin)
         self.fit_limit=max(FIT_LIMIT,min(1e-7,.15*self.margin))
         self.patches=[];total=0
         for f in self.faces:
@@ -191,6 +191,7 @@ class DirectModel:
         from freeform_tools_general_edit_core import nearest
         if not hasattr(self,'_original_angles'):self._original_angles=continuity(cad,self.source,self.points,nearest,allow_undefined=True)
         angles=compare_continuity(self._original_angles,continuity(cad,s,target,nearest,allow_undefined=True))
-        error=cad.bop_error(s)
-        if error:raise DirectUnavailable('La FFD directa no supera BOP: '+str(error))
-        return s,{'method':'direct','error':err,'before':len(self.faces),'after':len(fs),'poles_before':self.poles,'poles_after':total,**angles}
+        from freeform_tools_organic_policy import operation_bop
+        try:warnings=operation_bop(cad,s)
+        except ValueError as exc:raise DirectUnavailable(str(exc)) from exc
+        return s,{'warnings':warnings,'method':'direct','error':err,'before':len(self.faces),'after':len(fs),'poles_before':self.poles,'poles_after':total,**angles}

@@ -1,0 +1,21 @@
+FreeCAD ['1', '0', '0'] OCCT 7.8.1
+adjacent planar pair 16 -> 15 selected 2 -> 1 error 0.0 volume 0.0 s 0.235 steps [{'method': 'Dominio común', 'before': 16, 'after': 15}]
+concave planar L 16 -> 14 selected 3 -> 1 error 0.0 volume 0.0 s 0.4 steps [{'method': 'Dominio común', 'before': 16, 'after': 14}]
+full planar patch 16 -> 13 selected 4 -> 1 error 0.0 volume 0.0 s 0.436 steps [{'method': 'Dominio común', 'before': 16, 'after': 13}]
+two independent opposite groups 16 -> 10 selected 8 -> 2 error 0.0 volume 0.0 s 0.963 steps [{'method': 'Dominio común', 'before': 16, 'after': 10}]
+mixed selection partial including sharp face 16 -> 13 selected 5 -> 2 error 0.0 volume 0.0 s 0.408 steps [{'method': 'Dominio común', 'before': 16, 'after': 13}]
+disconnected diagonal only correctly rejected No se encontró una unificación compatible. El sólido original permanece intacto.
+one simple face correctly rejected No se encontró una unificación compatible. El sólido original permanece intacto.
+54 face cube 54 -> 6 selected 54 -> 6 error 0.0 volume 0.0 s 6.813 steps [{'method': 'Dominio común', 'before': 54, 'after': 6}]
+anisotropic rotated translated block 54 -> 6 selected 54 -> 6 error 0.0 volume 0.0 s 8.405 steps [{'method': 'Dominio común', 'before': 54, 'after': 6}]
+planar NURBS group 16 -> 13 selected 4 -> 1 error 0.0 volume 0.0 s 0.76 steps [{'method': 'Dominio común', 'before': 16, 'after': 13}]
+annular planar face with hole 16 -> 13 selected 4 -> 1 error 0.0 volume 0.0 s 0.45 steps [{'method': 'Dominio común', 'before': 16, 'after': 13}]
+cylindrical and planar groups 16 -> 4 selected 16 -> 4 error 0.0 volume 0.0 s 2.161 steps [{'method': 'Dominio común', 'before': 16, 'after': 4}]
+large source, local pair 522 -> 521 selected 2 -> 1 error 0.0 volume 0.0 s 1.082 steps [{'method': 'Dominio común', 'before': 522, 'after': 521}]
+smooth independent B-splines 1/1 10 -> 9 selected 2 -> 1 error 0.007187879 volume 0.005969029 s 1.594 steps [{'method': 'Ajuste B-spline', 'before': 10, 'after': 9}]
+smooth independent B-splines 0.7/1.3 10 -> 9 selected 2 -> 1 error 0.006854698 volume 0.002917406 s 4.074 steps [{'method': 'Ajuste B-spline', 'before': 10, 'after': 9}, {'method': 'Reducción de polos', 'before': 9, 'after': 9}]
+sharp 90 degree corner correctly rejected No se encontró una unificación compatible. El sólido original permanece intacto.
+translated solid correctly rejected Desviación muestreada 0.15 mm supera 0.1 mm.
+lost hole correctly rejected Ha cambiado la topología global (Euler).
+BOP classifier and advisory propagation: PASS (injected statuses)
+ALL NATIVE RECONSTRUCT TESTS PASSED

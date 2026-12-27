@@ -4,7 +4,9 @@ from unittest.mock import Mock,patch
 from freeform_tools_tube_math import orient_centers,axis_samples,transform_row,sampled_section_index,section,validate,dot
 from freeform_tools_gizmo_math import ring_points
 from freeform_tools_tube_dispatch import candidate,dispatch,TYPE
-from test_tube import CAD,HAS,straight,build_tube
+from test_tube import HAS,straight,build_tube
+if HAS:
+    from test_tube import CAD
 
 class TubeControls(unittest.TestCase):
     def test_move(self):self.assertEqual(transform_row(straight[1],0,0,3)[0],(3,0,30))

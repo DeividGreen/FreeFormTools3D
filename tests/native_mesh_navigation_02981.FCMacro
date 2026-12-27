@@ -1,0 +1,99 @@
+"""Run in the actual FreeCAD GUI, e.g.
+FFT3D_TEST_ROOT=/path/to/FreeFormTools3D freecad tests/native_mesh_navigation_02981.FCMacro
+The camera/selection tests work offscreen; rendered cube picking needs GL.
+"""
+import os,sys,traceback
+from types import SimpleNamespace
+import FreeCAD as App, FreeCADGui as Gui, Part, MeshPart
+from PySide import QtCore,QtWidgets,QtGui
+sys.path.insert(0,os.environ.get('FFT3D_TEST_ROOT',os.path.dirname(os.path.dirname(globals().get('__file__','')))))
+from freeform_tools_mesh_edit import MeshEditPanel
+from freeform_tools_mesh_cad import native_arrays,signature
+import numpy as np
+from unittest.mock import Mock
+log=open(os.environ.get('FFT3D_TEST_LOG','/tmp/fft_native_navigation.log'),'w',buffering=1)
+doc=App.newDocument("NavigationTest")
+obj=doc.addObject("Mesh::Feature","Mesh");obj.Mesh=MeshPart.meshFromShape(Shape=Part.makeBox(20,20,20),LinearDeflection=.1,AngularDeflection=.2,Relative=False);doc.recompute()
+view=Gui.activeDocument().activeView();view.viewAxonometric();view.fitAll()
+
+def run():
+    panel=None
+    try:
+        log.write('FreeCAD '+str(App.Version()[:3])+'\n')
+        view.setNavigationType("Gui::BlenderNavigationStyle")
+        w=view.graphicsView().viewport();E=QtCore.QEvent;Q=QtCore.Qt
+        def send(kind,x,y,button,buttons,mods=Q.NoModifier):
+            pos=QtCore.QPointF(x,y);glob=QtCore.QPointF(w.mapToGlobal(pos.toPoint()))
+            QtGui.QCursor.setPos(glob.toPoint())
+            event=QtGui.QMouseEvent(kind,pos,pos,glob,button,buttons,mods)
+            QtWidgets.QApplication.sendEvent(w,event)
+        def orbit(label):
+            before=str(view.getCameraOrientation())
+            send(E.MouseButtonPress,250,175,Q.MiddleButton,Q.MiddleButton)
+            for j in range(1,8):send(E.MouseMove,250+6*j,175+4*j,Q.NoButton,Q.MiddleButton)
+            send(E.MouseButtonRelease,292,203,Q.MiddleButton,Q.NoButton)
+            assert before!=str(view.getCameraOrientation()),label+' orbit'
+        def pan(label):
+            before=str(view.getCameraNode().position.getValue())
+            send(E.MouseButtonPress,250,175,Q.RightButton,Q.RightButton)
+            send(E.MouseButtonPress,250,175,Q.LeftButton,Q.RightButton|Q.LeftButton)
+            for j in range(1,8):send(E.MouseMove,250+6*j,175+4*j,Q.NoButton,Q.RightButton|Q.LeftButton)
+            send(E.MouseButtonRelease,292,203,Q.LeftButton,Q.RightButton)
+            send(E.MouseButtonRelease,292,203,Q.RightButton,Q.NoButton)
+            return before!=str(view.getCameraNode().position.getValue())
+        def shift_pan(label):
+            before=str(view.getCameraNode().position.getValue())
+            send(E.MouseButtonPress,250,175,Q.MiddleButton,Q.MiddleButton,Q.ShiftModifier)
+            for j in range(1,8):send(E.MouseMove,250+6*j,175+4*j,Q.NoButton,Q.MiddleButton,Q.ShiftModifier)
+            send(E.MouseButtonRelease,292,203,Q.MiddleButton,Q.NoButton,Q.ShiftModifier)
+            assert before!=str(view.getCameraNode().position.getValue()),label+' shift pan'
+        orbit('baseline');shift_pan('baseline');base_pan=pan('baseline');log.write('BASELINE chord pan '+str(base_pan)+'\n')
+        pts,faces=native_arrays(obj.Mesh)
+        panel=MeshEditPanel(obj,SimpleNamespace(points=pts,faces=faces),signature(obj))
+        Gui.Control.showDialog(panel);panel.activate()
+        for label,mode,tab in [('click',0,0),('box',1,0),('brush',2,0),('contour',3,0),('smooth',0,2)]:
+            panel.tabs.setCurrentIndex(tab);panel.selection_mode.setCurrentIndex(mode)
+            old=panel.element_ids[:];coords=panel.points.copy()
+            orbit(label);shift_pan(label);pan_ok=pan(label)
+            log.write(label+" chord pan "+str(pan_ok)+"\n")
+            assert old==panel.element_ids and np.array_equal(coords,panel.points),label+' unintended edit'
+            assert panel.drag is None and panel.box_start is None and not panel.box_input.owned
+            log.write('PASS '+label+' orbit and Shift-middle pan; no edit\n')
+            view.viewAxonometric();view.fitAll()
+        panel.tabs.setCurrentIndex(0);panel.selection_mode.setCurrentIndex(0)
+        # Native viewer dispatch is tested above. For deterministic geometric
+        # hit positions use the real panel's Coin callback and view projection.
+        def cb(pos,state,ctrl=False):
+            event=SimpleNamespace(getButton=lambda:1,getState=lambda:state,getPosition=lambda:SimpleNamespace(getValue=lambda:pos),wasCtrlDown=lambda:ctrl)
+            return SimpleNamespace(getEvent=lambda:event,setHandled=Mock())
+        from pivy import coin
+        center=tuple(view.getPointOnScreen(App.Vector(10,10,10)))
+        down=cb(center,coin.SoButtonEvent.DOWN);panel.mouse(down);down.setHandled.assert_not_called()
+        panel.mouse(cb(center,coin.SoButtonEvent.UP))
+        assert panel.element_ids,'click did not select'
+        log.write('PASS actual mesh hit and click release\n')
+        panel.selection_mode.setCurrentIndex(1);panel.through.setChecked(True)
+        a=(0,0);b=tuple(view.getSize())
+        panel.mouse(cb(a,coin.SoButtonEvent.DOWN));panel.motion(cb(b,coin.SoButtonEvent.DOWN));panel.mouse(cb(b,coin.SoButtonEvent.UP))
+        assert len(panel.ids)==len(pts),'box selection incomplete'
+        log.write('PASS actual box selection\n')
+        panel.select([0]);panel.tabs.setCurrentIndex(1)
+        origin=panel.target
+        axis=max((App.Vector(1,0,0),App.Vector(0,1,0),App.Vector(0,0,1)),
+                 key=lambda a:np.linalg.norm(np.asarray(view.getPointOnScreen(origin+a*panel.scale))-view.getPointOnScreen(origin)))
+        start=np.asarray(view.getPointOnScreen(origin),float);end=np.asarray(view.getPointOnScreen(origin+axis*panel.scale),float)
+        a=tuple(start+.7*(end-start));b=tuple(start+.9*(end-start))
+        coords=panel.points.copy()
+        panel.mouse(cb(a,coin.SoButtonEvent.DOWN));assert panel.drag is not None,'gizmo not acquired'
+        panel.motion(cb(b,coin.SoButtonEvent.DOWN));panel.mouse(cb(b,coin.SoButtonEvent.UP))
+        assert panel.drag is None and not np.array_equal(coords,panel.points),'gizmo did not transform'
+        log.write('PASS actual gizmo movement and release\n')
+        panel.reject();panel=None
+        assert view.getNavigationType()=="Gui::BlenderNavigationStyle"
+        orbit('after close');log.write('AFTER CLOSE chord pan '+str(pan('after close'))+'\n')
+        log.write('PASS after close; navigation preference unchanged\nPASS ALL\n')
+    except Exception:log.write(traceback.format_exc())
+    finally:
+        if panel is not None:panel.reject()
+        log.close();App.closeDocument(doc.Name);Gui.getMainWindow().close()
+QtCore.QTimer.singleShot(500,run)

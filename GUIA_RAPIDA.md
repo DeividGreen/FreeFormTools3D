@@ -1,103 +1,129 @@
-# FreeForm Tools 3D · BETA 0.26.24
+# FreeForm Tools 3D — Guía de herramientas 0.29.82
 
-Guía inicial en español. Las herramientas de edición generan geometría CAD/BRep, no mallas. Esta beta es experimental; conserva los archivos originales. Los comandos de polilíneas vinculadas pueden editar su objeto base. Usa Deshacer cuando corresponda.
+[English quick start](docs/QUICK_START.md) · [Instalación](README_ES.md#instalación-manual) · [Historial de cambios](CHANGELOG.md)
 
-## Instalación
+## Antes de empezar
 
-Cierra FreeCAD. Sustituye la carpeta `FreeFormTools3D` completa dentro de la carpeta de complementos `Mod` del usuario por la del ZIP. Abre FreeCAD y selecciona FreeForm Tools 3D. Si conservabas una barra personalizada, quizá necesites mostrar o restablecer la barra del workbench.
+Activa el banco FreeForm Tools 3D. Las flechas de los grupos de la barra permiten acceder a herramientas relacionadas; todos los comandos aparecen también en el menú del banco. Posar el cursor sobre un control muestra su ayuda. Los atajos escritos como **J, M** se pulsan sucesivamente (J y después M), no a la vez.
 
-## Barra de herramientas
+Selecciona primero el objeto o los elementos que indica cada herramienta. En edición CAD, Ctrl+clic permite seleccionar varios elementos del mismo sólido. La vista provisional no es el resultado definitivo: usa OK o el botón de creación de cada panel para validar. Guarda una copia de tu trabajo antes de encadenar operaciones complejas.
 
-La flecha de cada grupo abre los comandos relacionados. El menú FreeForm Tools 3D conserva los 39 comandos individuales y sus atajos anteriores.
+## 1. Trayectorias y curvas espaciales
 
-| Grupo o comando | Uso básico |
+| Herramienta | Cómo utilizarla |
 |---|---|
-| Polilíneas | Crear una trayectoria 3D, convertir un sketch lineal abierto, añadir o eliminar nodos. |
-| B-splines | Dibujar, vincular a polilínea y mostrar/ocultar polos. |
-| Curvas interpoladas y tangencias | Dibujar/vincular curvas que pasan por sus nodos y editar tangentes numérica o gráficamente. |
-| Mover, girar y escalar | Seleccionar nodos y arrastrar manejadores XYZ, aros o tiradores; también permite valores numéricos. |
-| Alineación y longitud | Alinear nodos horizontal/verticalmente o editar la longitud de una arista de trayectoria. |
-| Redondeos de trayectorias | Crear o controlar redondeos sobre una trayectoria compatible. |
-| Perfil y barrido complejo | Vincular perfiles y construir barridos sobre trayectorias compatibles. |
-| Editar vértices, aristas y caras CAD | Seleccionar subelementos con Ctrl; mover, girar, escalar. El motor se elige según geometría. |
-| Selección por pincel o marco | Seleccionar conjuntos de elementos con controles de visibilidad y tipo. Aceptar deja la selección activa. |
-| Jaula FFD | Deformar globalmente sólidos compatibles mediante 2–4 nodos por eje; mover, girar o escalar grupos de nodos y capas. Una nueva jaula puede partir del resultado anterior. |
-| Torsiones | Giro de sólido o torsión suave localizada en una cara compatible. |
-| Región protegida | Crear cortes por planos y, en geometría compatible, aplicar giro a una región. |
-| Subdivisiones | Subdivisión propagada por aristas o partición U/V exacta/suave. |
-| Inset | Crear una región interior sobre una cara compatible sin modificar su forma. |
-| Extrusión | Extruir o hundir una cara compatible; la versión curva depende de su dominio UV. |
-| Suavizar crestas | Aplicar un suavizado localizado a aristas compatibles. |
-| Reconstruir caras | Unificar o simplificar regiones compatibles dentro de las tolerancias disponibles. |
-| Secciones circulares | Editar centros, normales y radios de tubos compatibles. |
-| Editar taladro | Desplazar o redimensionar un taladro compatible. |
-| Copiar caras | Seleccionar caras y crear copias independientes sin grosor. |
-| Desfase 3D | Ejecutar el comando nativo Part_Offset en FreeForm Tools 3D. |
-| Copia CAD independiente | Copiar un sólido, cara o envolvente individual a coordenadas globales. |
-| Preparar CAD | Analizar BOP y separar discontinuidades C0 compatibles. |
+| Dibujar trayectoria 3D | Crea una polilínea abierta con puntos en planos XY/XZ/YZ o coordenadas absolutas/relativas. |
+| Convertir sketch a trayectoria 3D | Selecciona un sketch con cadena lineal abierta; genera una polilínea independiente. |
+| Añadir vértices | Selecciona una arista para insertar nodos o un extremo de la trayectoria para prolongarla. |
+| Eliminar vértice | Selecciona un nodo; une directamente sus vecinos. |
+| Dibujar B-spline 3D | Define los polos de una curva espacial abierta. Los polos la controlan, no son necesariamente puntos de paso. |
+| B-spline desde polilínea | Selecciona una polilínea abierta; vincula los vértices como polos. |
+| Dibujar curva por puntos 3D | Define puntos por los que pasará la curva interpolada. |
+| Curva por puntos desde polilínea | Selecciona una trayectoria abierta; interpola sus vértices. |
+| Control de tangencias 3D | Selecciona una curva compatible; ajusta las tangentes inicial y final. |
+| Manejadores gráficos de tangencia (J, C) | Activa o desactiva los manipuladores de tangencia de una B-spline compatible. |
+| Mostrar/ocultar control de curva | Alterna la visibilidad de polos o puntos de paso de la curva vinculada. |
+| Mover, girar, escalar (J, G / J, R / J, S) | Selecciona nodos y utiliza flechas, aros, cubos o valores numéricos. También abre el editor CAD en sólidos compatibles. |
+| Alinear horizontal / vertical | Selecciona nodos de la trayectoria y elige la alineación. |
+| Modificar longitud de arista 3D (J, A) | Selecciona un segmento recto; ajusta la longitud manteniendo la dirección y elige el anclaje. |
+| Redondear / editar vértice 3D (J, F) | Selecciona un nodo interior, arco existente o trayectoria redondeada; establece el radio. Cero elimina el redondeo. |
+| Alternar control de redondeos | Alterna la trayectoria redondeada y su polilínea de control. |
 
-## Planitud
+En las curvas vinculadas, editar la polilínea base puede actualizar la curva resultante.
 
-Selecciona un vértice, una arista o una cara y abre Editar CAD (J, M). Para poliedros convexos analíticos se usa el editor clásico; los contornos cóncavos o soportes B-spline planos pueden usar el editor general. Este reconoce la planitud de la superficie mediante sus polos, no solo el nombre del tipo CAD. Activa Preservar planitud, elige el alcance y desplaza. Si hay caras curvas, puede aparecer Preservar caras inicialmente planas (n/total), que protege únicamente las regiones elegibles. La modalidad UV de planitud solo admite traslación sin edición proporcional ni restricciones por ejes. Si la reconstrucción no conserva las caras protegidas o no supera BOP, no se guarda.
+## 2. Perfiles y barridos
 
-## Editar una cara copiada o un desfase abierto
+- **Perfil perpendicular a trayectoria 3D:** selecciona una trayectoria, opcionalmente junto con un sketch cerrado. Crea una sección normal a la trayectoria y ajusta su ubicación y orientación. Selecciona una sección existente para editarla.
+- **Asistente de barridos 3D:** selecciona la trayectoria o sus perfiles vinculados. Permite barridos de sección constante o variable entre varios perfiles, guía auxiliar y correspondencia manual de canales en contornos compatibles. Selecciona el barrido existente para modificar sus parámetros.
 
-1. Selecciona una cara y pulsa Copiar caras; oculta el sólido original si se superpone.
-2. Opcionalmente aplica Desfase 3D; si es una cara/shell abierto, no hace falta añadir espesor.
-3. Selecciona un vértice, una arista o una cara del objeto resultante en el visor. Pulsa J, M (o Mover/Girar/Escalar).
-4. Transforma y valida. Aceptar crea una nueva copia CAD independiente; el offset paramétrico anterior se conserva, oculto.
+Comprueba las secciones y la orientación a lo largo del recorrido; una trayectoria muy cerrada o una sección grande pueden producir autointersecciones.
 
-Soporte inicial: parches rectangulares UV no degenerados, parches recortados de cuatro bordes con mapa UV sin plegamiento y contornos planos compatibles. Un offset con relleno también puede editarse si todas sus caras son compatibles. No se garantiza edición de cualquier recorte curvo, polos, costuras, envolvente compleja u offset problemático. Las herramientas de extrusión, jaula e inset que requieren sólido mantienen sus requisitos. BOP sigue siendo obligatorio.
+## 3. Edición y selección CAD
 
-## Snap a vértices
+**Editar vértices, aristas y caras CAD (J, M)**
 
-En la pestaña Mover, activa **Snap a vértices (eje activo)**. Aparecen los números de nodos y los controles adicionales. Selecciona un nodo móvil (por ejemplo un extremo de la arista seleccionada). Al arrastrar una flecha, el nodo móvil se ajusta a la coordenada del eje activo de un nodo no seleccionado cercano en pantalla. El marcador turquesa indica la referencia. Para alinear aunque no estén próximos en pantalla, elige el nodo de referencia y el eje X/Y/Z y pulsa **Alinear coordenada**. También puedes elegir el eje y pulsar **Elegir y alinear en visor**: haz clic en un vértice turquesa; se elige y alinea directamente. Esc cancela. Si hay referencias superpuestas en pantalla, gira la vista o usa la lista. Se mantienen las coordenadas de los otros ejes. El selector de eje sigue el último desplazamiento; se puede cambiar manualmente. El mensaje junto al botón confirma el desplazamiento o que la coordenada ya coincidía. Si dos nodos coinciden en XYZ, se avisa; sin la opción de fusión, la edición CAD no admite esa coincidencia. Con planitud activa, el nodo destino queda fijo para ese ajuste. Una nueva transformación libre libera esta referencia temporal. Desactiva edición proporcional y restricciones geométricas antes de usar snap. Aceptar sigue requiriendo la validación del sólido.
+1. Selecciona uno o varios vértices, aristas o caras de un mismo sólido compatible.
+2. Usa la pestaña Mover, Girar o Escalar. Arrastra los manipuladores o introduce valores numéricos.
+3. Si necesitas modificar gradualmente los vecinos, activa la edición proporcional y ajusta el radio. Si necesitas conservar elementos, utiliza las restricciones geométricas cuando estén disponibles.
+4. Si necesitas conservar las caras planas compatibles, activa la planitud; esta modalidad restringe giro, escala u otros controles incompatibles. El snap permite alinear una coordenada a un vértice de referencia. No implica fusionar vértices salvo que se active una opción explícita de fusión compatible.
+5. Comprueba la vista y acepta. Si la reconstrucción no puede validarse, ajusta la modificación o cancela.
 
-**Fusión experimental:** en el editor general de sólidos totalmente planos de aristas rectas, marca **Fusionar nodos coincidentes (aristas conectadas)** antes de alinear. La referencia del snap fija solo la coordenada elegida; no necesita coincidir en XYZ con el nodo móvil. Se fusionan las parejas disjuntas reales de nodos seleccionados y no seleccionados que coincidan en XYZ y compartan una arista original. Al desplazar una cara pueden desaparecer sus paredes laterales si se colapsan, incluso con vértices intermedios colineales; se conservan los segmentos compartidos necesarios. El panel indica la cantidad de vértices y caras que se eliminarían. Se exige una envolvente cerrada, conexa, orientable, sin pinzamientos y BOP correcto; se genera una copia independiente. No se fusionan grupos de tres o más nodos ni coincidencias no conectadas. No disponible en el editor clásico ni en superficies abiertas o curvas. Sin suavizado, edición proporcional, giro, escala o restricciones por ejes. Si el cálculo rechaza la fusión, modifica el desplazamiento o cancela.
+**Selección por arrastre 3D (J, B):** selecciona el sólido, elige vértices/aristas/caras y el método pincel o marco. Puedes añadir, quitar o reemplazar selección, incluir elementos ocultos y repetir varios gestos. OK deja la selección estándar de FreeCAD preparada para otra herramienta.
 
-## Reportar un fallo
+### Atajos con el foco en el visor
 
-Indica versión de FreeCAD, versión de FreeForm Tools 3D, comando, selección, pasos y valores exactos. Incluye captura, texto de Vista de informe y, si es posible, el FCStd o BRep de prueba. En la jaula FFD siguen existiendo límites de densidad y casos no reconstruibles (por ejemplo, tapas muy recortadas o superficies muy densas). No se relajan las comprobaciones BOP para aceptar geometría inválida.
+| Editor | Teclas simultáneas | Acción |
+|---|---|---|
+| Edición CAD/trayectorias | Mayús+G / Mayús+R / Mayús+S | Mover / Girar / Escalar |
+| Selector CAD | Mayús+V / Mayús+E / Mayús+F | Vértices / Aristas / Caras |
 
+Cambiar de transformación conserva los valores de la edición; cambiar el tipo de elemento vacía la selección anterior, igual que el desplegable. ⇧ significa Mayús. Los atajos no validan ni cierran el panel y no cambian la configuración de navegación del ratón.
 
-## Ayuda de los paneles
+## 4. Deformación CAD y mallas
 
-Las explicaciones generales se muestran al posar el cursor sobre los controles o el panel. Los avisos, datos de selección y resultados de validación siguen visibles.
+- **Jaula de deformación libre (FFD, J, K):** selecciona un sólido o una malla cerrada compatible. Elige entre 2 y 4 nodos por eje, selecciona nodos o capas y mueve, gira o escala grupos. Los elementos fijos se mantienen en su sitio; los grupos rígidos móviles conservan su forma dentro de las posibilidades geométricas. Ajusta la transición y valida. Una nueva jaula puede partir de un resultado anterior.
+- **Torsión total (J, P):** selecciona el sólido o malla completa, el eje X/Y/Z y el ángulo. En CAD también se admite una cara extrema en los casos compatibles.
+- **Torsión suave localizada (J, T):** define la zona de influencia y el ángulo, manteniendo el efecto gradual fuera de la zona seleccionada.
+- **Secciones axiales y torsión con extremos protegidos (J, U):** posiciona los dos planos de corte, ajusta la zona intermedia y gira un extremo rígido. Comprueba la orientación y el alcance en el visor.
+- **Flexión CAD / malla (Bend, J, O):** selecciona el sólido o malla, elige flexión total o con extremos protegidos, el eje y la dirección transversal. Ajusta el ángulo/radio con los controles o tiradores. En la modalidad protegida ajusta los planos y su orientación; la región intermedia se flexiona y los extremos mantienen su forma en los casos compatibles.
 
-### Reconstrucción y unificación de caras
+La jaula, torsión y flexión pueden generar geometría incompatible cuando la deformación es excesiva o las superficies se cruzan. No todas las topologías admiten todas las modalidades. Conserva el original y revisa los avisos.
 
-Selecciona caras contiguas. Exacta: une regiones de la misma superficie geométrica. B-spline experimental: aproxima dos parches UV o una retícula rectangular completa de hasta 36 caras con lados comunes completos (también segmentados), reutiliza nudos compatibles y mantiene el perímetro fijo dentro de tolerancia. Para dos caras, si falla, prueba reparametrización longitudinal compatible; para retículas, ajuste conjunto alternativo (puede ser más lento). En ciclos UV o parametrizaciones incompatibles se intenta unificación exacta si es viable, sin alterar la geometría. Por defecto protege las crestas mayores de 1°; puedes autorizar una transición suave de crestas leves (experimental). Orgánica experimental: reutiliza directamente un soporte B-spline idéntico compartido cuando es posible; si no, intenta una B-spline cúbica compacta, permite mayor error interior, variación de volumen y un pequeño margen de unión CAD explícito. Admite regiones irregulares sin agujeros dentro de un soporte rectangular compatible de hasta 36 celdas (usa caras vecinas solo como referencia). Simplificación matemática: selecciona de 1 a 12 caras B-spline rectangulares UV (no necesitan ser contiguas), reduce nudos y polos sin cambiar el número de caras. Orgánica: margen adaptativo opcional hasta 0,000002 mm; adaptación voluntaria de una banda UV vecina de hasta cuatro caras, conservando el contorno exterior ampliado. No modifica el original. BOP obligatorio.
+## 5. Modelado de superficies CAD
 
-### Editar extremo de sólido CAD
+- **Subdividir caras y aristas de sólido 3D (J, L):** selecciona las caras o aristas compatibles; elige posición o distribución de cortes. El motor puede derivar a subdivisión U/V cuando corresponda.
+- **Subdivisión CAD U/V exacta o suave (J, V):** divide las superficies seleccionadas o el sólido en direcciones paramétricas U/V. El modo exacto conserva el soporte; el suave puede modificar la forma. Usa las opciones de protección disponibles.
+- **Inset — insertar cara interior (J, I):** selecciona una cara. Define margen o escala en caras planas (también con agujeros). En curvas compatibles, elige la modalidad UV o el margen adaptativo en mm. Genera una región interior y su marco, dejando el soporte original. La cara nueva puede extruirse después.
+- **Corte interactivo (Cut, J, X):** selecciona un sólido CAD completo y orienta la vista. Dibuja rectángulo, círculo o polígono en el visor. Elige eliminar interior, conservar interior o separar, y ajusta el sentido o profundidad según los controles disponibles. Comprueba la vista antes de confirmar. No es un cortador directo de mallas.
+- **Extruir cara de sólido 3D (J, E):** selecciona una cara plana o curva compatible. Una distancia positiva crea una extensión y una negativa un hundimiento. En curvas, la extrusión convencional sigue la normal central; el modo suave crea un relieve o depresión con transición. No todos los recortes, polos y curvas permiten ambos modos.
+- **Suavizado de aristas (J, Q):** selecciona aristas, caras o el sólido. Ajusta un radio constante o variable cuando se ofrezca; utiliza los tiradores y la búsqueda del radio comprobado. El núcleo puede prolongar la transición por aristas tangentes.
+- **Unificar caras CAD (J, W):** selecciona las regiones o el sólido entero. Indica tolerancia geométrica, calcula la unificación y revisa número de caras y desviación. Las regiones no compatibles se conservan cuando es posible. El botón Detalles permite consultar el resultado antes de aceptar.
 
-Edición local de una tapa plana extrema. Se conserva la región fuera del alcance. Se intenta un loft de cinco secciones reales; si falla, se prueban alternativas (transformación afín en desplazamientos, o loft de 7/3 secciones). La alternativa afín puede generar un cambio de tangencia en la unión. Crea una copia independiente.
+## 6. Utilidades CAD
 
-### Inset de contorno curvo
+| Herramienta | Uso |
+|---|---|
+| Copiar caras como superficies independientes | Selecciona caras de un sólido y genera copias sin grosor. |
+| Desfase 3D (Part) | Abre el comando nativo Part Offset en el mismo banco. |
+| Copia CAD independiente (coordenadas globales) | Genera una copia autónoma del sólido, cara o envolvente compatible. |
+| Preparar geometría CAD (continuidad C0, J, N) | Analiza la geometría y separa discontinuidades compatibles en una copia, sin convertir a malla. |
 
-Elige margen interior constante en mm (desfase de contorno) o escala uniforme respecto al centroide. En caras cóncavas el escalado puede invadir el exterior. Se comprueba la contención antes de dibujar el contorno. Solo caras planas con un contorno, sin agujeros.
+Las superficies copiadas y los desfases abiertos compatibles pueden editarse seleccionando subelementos con J, M. No todas las geometrías recuperadas admiten nuevos encadenamientos.
 
-### Inset sobre superficie curva (experimental)
+## 7. Edición directa de mallas
 
-Crea una cara interior y ocho regiones de borde sobre la superficie original. Escala en U/V, no margen constante en mm. No cambia la forma ni el volumen. Requiere un parche rectangular UV sin polos ni agujeros; admite lados con varias aristas.
+Selecciona una malla cerrada y abre **Editar elementos de malla**.
 
-### Extrusión de superficie curva (experimental)
+- **Selección:** elige vértices, aristas o caras triangulares; clic individual, marco, pincel o anillo/contorno. Configura visibilidad, simetría y tipo de contorno cuando corresponda. Las secciones geométricas permiten trabajar con planos que atraviesan la malla.
+- **Transformar:** selecciona elementos y elige mover, girar o escalar. Ajusta la influencia proporcional; cuando proceda, utiliza el refinamiento adaptativo para repartir mejor la transformación.
+- **Suavizado:** aplica el pincel y ajusta intensidad, radio y protección de aristas. Comprueba que no desaparezcan detalles importantes.
 
-Modo convencional: traslada la cara según su normal central y genera paredes. Modo suave: crea un relieve o depresión con meseta central, transición progresiva y contorno fijo; reconstrucción B-spline local. Ambos requieren una región UV rectangular sin polos ni agujeros. Distancia negativa: hacia dentro.
+Ctrl+Z permite deshacer modificaciones dentro de esta sesión. El resultado aceptado conserva el original. La navegación del visor mantiene el comportamiento nativo de FreeCAD; la rueda y las combinaciones de navegación no se usan para aceptar la edición.
 
-### Suavizado localizado de crestas CAD
+## 8. Reconstruir malla a BRep (J, Y)
 
-Redondeo tangencial de radio constante o variable entre dos extremos. Selecciona aristas o caras; se omiten las uniones ya tangentes según el umbral. El núcleo CAD puede prolongar el redondeo por cadenas tangentes y modificar las caras vecinas. Crea una copia independiente; validación BOP obligatoria.
+1. Selecciona una malla (por ejemplo un STL) y abre **Reconstruir malla a BRep**.
+2. Empieza con la tolerancia automática. Si hace falta, marca **Usar tolerancia personalizada** y establece un valor en mm. Cambiarla requiere repetir el análisis.
+3. Pulsa **Analizar superficies**. La malla coloreada muestra planos, cilindros, conos, esferas, toroides, B-spline u otras clases cuando son reconocidas. El rojo indica las regiones sin identificar. El desplegable permite comparar los reconocimientos disponibles.
+4. Pulsa **Reconstruir sólido**. El motor prueba estrategias automáticas según la geometría. Compara la columna **Regiones · área** de la malla con **Caras CAD** del resultado. Consulta **Detalles de reconstrucción** si necesitas información adicional.
+5. Si el resultado te sirve y está validado, pulsa **Crear sólido**. Se añade un objeto BRep independiente y se conserva la malla de origen.
 
-### Torsiones: prismas con aristas segmentadas y conjuntos de columnas (0.26.20)
+Una zona identificada puede acabar facetada si sus límites no permiten recortarla o unirla a otras superficies. Un 100 % reconocido no equivale a un 100 % conservado. La densidad y calidad de la triangulación condicionan el ajuste. Inspecciona la forma y la cantidad de caras antes de utilizar el sólido.
 
-- J, P: torsión total. Conserva el motor paramétrico de prismas rectos; si la selección es una cara plana extrema y el motor clásico no admite la geometría, intenta el modificador CAD general con giro lineal a lo largo del eje (±180° en esta ruta).
-- J, T: torsión localizada, con transición suave. Para una cara plana de un poliedro se intenta limpiar vértices colineales redundantes en una copia interna, sin modificar la geometría original. Se comprueban contornos, volumen y BOP.
-- Para un sólido formado por dos discos coaxiales y columnas cilíndricas macizas, selecciona una cara exterior circular de un disco. J, P aplica el giro total entre las caras interiores de ambos discos; J, T permite controlar su alcance con transición suave. Los discos mantienen su geometría, y las columnas siguen secciones circulares giradas conjuntamente alrededor del eje. No se ofrece escala radial en esta modalidad. El resultado es una copia BRep no paramétrica, validada por BOP; el ajuste de las columnas es aproximado y se comprueba por muestreo. No se garantiza la edición posterior de todos sus parches periódicos.
-- Se rechazan geometrías que no encajan en el modelo, uniones inválidas y errores de precisión. La pieza original se conserva. No se prometen torsiones de cualquier BRep.
+## 9. Inspeccionar y reparar malla
 
-### Offsets con errores de curvas sobre superficies
-En edición directa, si BOP detecta exclusivamente `BOPAlgo_InvalidCurveOnSurface`, se intenta reconstruir la geometría sin deformarla antes de editar. La recuperación exige ajuste dentro de la precisión del editor, conectividad, contraste de volumen (o área) y BOP correcto. La edición final también debe superar BOP. No se garantiza recuperar todos los offsets; los demás errores BOP siguen bloqueando la operación.
+Desde el panel de reconstrucción, pulsa **Inspeccionar y reparar malla**.
 
-### 0.26.23 — Edición de desfases y polos
+1. Pulsa **Analizar malla**. Activa/desactiva las categorías de defectos y usa **Centrar defectos visibles** para localizarlos.
+2. Pulsa **Reparar una copia**. Según los defectos, el motor intenta limpiar facetas, corregir orientación, cerrar bordes y reparar envolventes compatibles. El original no se modifica.
+3. Revisa los resultados y activa **Mostrar regiones reparadas** cuando esté disponible. Comprueba la nueva malla y analízala de nuevo antes de reconstruirla a CAD.
 
-El editor directo puede convertir una única envolvente cerrada válida a sólido sobre una copia de trabajo, conservando la numeración de sus subelementos y comprobando BOP. Si el BRep tiene exclusivamente errores InvalidCurveOnSurface, la reconstrucción previa refina el ajuste si las dimensiones exteriores no coinciden. Se admiten parches UV rectangulares con un único borde degenerado en un polo; en estos casos se usa edición directa sin continuidad avanzada ni modificadores por campo. Una superficie realmente abierta permanece abierta. No se eliminan las comprobaciones BOP.
+Algunas reparaciones pueden necesitar OpenSCAD. En Windows compatible el panel puede ofrecer la instalación portátil opcional; solo se realiza con autorización y la carpeta se confirma al finalizar. En usos posteriores se reutiliza sin mostrar permanentemente la ruta.
+
+Las mallas con fragmentos abiertos, logos superpuestos, costuras complejas o geometría ausente pueden no admitir reparación automática. No confundir una malla cerrada con una recuperación exacta del diseño.
+
+## 10. Cómo comunicar una incidencia
+
+Indica las versiones de FreeCAD y del workbench, comando, selección, pasos, parámetros y resultado. Adjunta una captura y, cuando sea posible, un archivo FCStd o STL que puedas compartir. Conserva una copia de la geometría original. No es necesario instalar herramientas de desarrollo para utilizar la versión pública.
+
+Consulta [limitaciones](docs/LIMITATIONS.md) y [cambios por versión](CHANGELOG.md). Los documentos técnicos históricos explican los algoritmos; los controles descritos en esta guía corresponden a la versión 0.29.82.

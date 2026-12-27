@@ -115,7 +115,7 @@ class AddCommand:
                 edit.reverse=idx==0
                 from freeform_tools_create import CreatePanel
                 panel=CreatePanel(edit.doc,extension=edit); panel.form.setWindowTitle(_fftr('Prolongar trayectoria 3D')); common.SESSION=panel
-                Gui.Selection.clearSelection(); Gui.Control.showDialog(panel); panel.activate()
+                Gui.Selection.clearSelection(); from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()

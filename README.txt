@@ -1,3 +1,113 @@
+FreeForm Tools 3D — Historical development notes / Historial técnico
+
+Versión pública actual: 0.29.82. Consulta README_ES.md, README.md y GUIA_RAPIDA.md para instalación y uso vigentes.
+Current public version: 0.29.82. See README.md and docs/QUICK_START.md for current instructions.
+El contenido siguiente documenta versiones anteriores y puede describir controles y límites ya sustituidos.
+
+FreeForm Tools 3D — BETA 0.29.78
+
+**BETA 0.29.78:** Cierre de contornos espaciales y preparación progresiva de envolventes; reconstrucción BRep nativa conservada. Sin instalar otro entorno. [Detalles](docs/MESH_REPAIR_02978.md).
+
+**BETA 0.29.73:** Recuperación analítica regional y reparación localizada de pliegues de malla. [Detalles](docs/BREP_02973.md).
+
+**BETA 0.29.72:** Recuperación híbrida de superficies analíticas nativas reconocidas. [Detalles](docs/BREP_02972.md).
+
+**BETA 0.29.70:** Reconocimiento analítico ampliado y refinamiento periódico B-spline en dos direcciones. [Detalles](docs/BREP_02970.md).
+
+**BETA 0.29.69:** Análisis visual de superficies de malla, comparación de tipos reconocidos y caras CAD nativas. [Detalles](docs/BREP_02969.md).
+
+**BETA 0.29.68:** Corte CAD interactivo pasante sobre el visor: rectángulo, círculo o polígono; eliminar, conservar o separar material. [Detalles](docs/CUT_02968.md).
+
+**BETA 0.29.67:** Inset adaptativo sobre caras curvas compatibles con polos, conservando el contorno UV original. [Detalles](docs/INSET_POLES_02967.md).
+
+**BETA 0.29.66:** Recuperación compartida de costuras periódicas CAD, validada antes de ejecutar los motores existentes. [Detalles](docs/CAD_INPUT_RECOVERY_02966.md).
+
+**BETA 0.29.62:** Inset curvo por margen adaptativo, con recorte sobre el soporte CAD original. [Detalles](docs/INSET_ADAPTIVE_02962.md).
+
+**BETA 0.29.61:** Inset unificado, caras planas perforadas y margen aproximado sobre superficies curvas. [Detalles](docs/INSET_02961.md).
+
+**BETA 0.29.60:** Operaciones sobre sólidos CAD: criterio común de avisos BOP clasificados. [Detalles](docs/SOLID_BOP_02960.md).
+
+**BETA 0.29.48:** Flexión total CAD (J, O), ángulo y radio sincronizados, dirección transversal, tiradores y previsualización sombreada. [Detalles](docs/BEND_02948.md).
+
+**BETA 0.29.47:** secciones axiales y torsión con extremos protegidos en mallas (J, U), cortes conformes incluso a 0°, extremos rígidos y vista previa de los cortes. [Detalles](docs/MESH_REGION_02947.md).
+
+**BETA 0.29.46:** torsión localizada de mallas (J, T), dos modos de influencia, tiradores de tramo y refinamiento adaptativo de franjas estrechas. [Detalles](docs/MESH_LOCAL_TWIST_02946.md).
+
+**BETA 0.29.45:** torsión total de mallas desde el mismo comando J, P, con refinamiento adaptativo y validación nativa. [Detalles](docs/MESH_TWIST_02945.md).
+
+**BETA 0.29.44:** simplificación de herramientas; inspección y reparación accesible directamente desde Reconstruir malla a BRep. [Detalles](docs/TOOL_CONSOLIDATION_02944.md).
+
+**BETA 0.29.43:** tiradores de radio que siguen la guía de tangencia, sincronizados para radio constante e independientes en los extremos del radio variable (J, Q). [Detalles](docs/EDGE_SMOOTHING_02943.md).
+
+**BETA 0.29.42:** optimización por aristas y de sólido completo, superposición provisional y guía roja en caso de fallo (J, Q). [Detalles](docs/EDGE_SMOOTHING_02942.md).
+
+**BETA 0.29.41:** guía ligera del redondeo, combinación de radios por caras y diagnósticos breves (J, Q). [Detalles](docs/EDGE_SMOOTHING_02941.md).
+
+**BETA 0.29.40:** vista en directo del redondeo CAD, búsqueda de mínimo/máximo variable y máximos independientes por cara (J, Q). [Detalles](docs/EDGE_SMOOTHING_02940.md).
+
+**BETA 0.29.39:** Suavizado de aristas (J, Q), panel simplificado, tiradores de radio y búsqueda nativa del mayor radio comprobado. [Detalles](docs/EDGE_SMOOTHING_02939.md).
+
+**BETA 0.29.38:** planos axiales con tiradores y distancias intercambiables en porcentaje/mm en torsión localizada y con extremos protegidos (J, T / J, U). [Detalles](docs/AXIAL_CONTROLS_02938.md).
+
+**BETA 0.29.37:** secciones axiales y torsión con extremos protegidos (J, U) generalizadas: superficies curvas, secciones perforadas y múltiples componentes centrales; validación BOP estricta. [Detalles](docs/REGION_02937.md).
+
+**BETA 0.29.36:** torsión localizada J, T por selección de sólido completo, eje X/Y/Z, tramo de influencia y dos modos suaves. [Validación y límites](docs/TWIST_LOCAL_02936.md).
+
+**BETA 0.29.35:** J, P admite selección del sólido completo, eje X/Y/Z y giro lineal; conserva las rutas anteriores. [Validación y límites](docs/TWIST_02935.md).
+
+**BETA 0.29.34:** recuperación UV de recortes y cosido orgánico alternativo verificado, sin cambiar las rutas CAD y de malla existentes. Véase [validación y límites](docs/ORGANIC_CAD_02934.md).
+
+**BETA 0.29.32:** motor común de preparación, subdivisión y deformación orgánica CAD, con contornos recortados, tolerancias adaptativas y avisos. Conserva las restricciones explícitas. Véase [validación y límites](docs/ORGANIC_CAD_02932.md).
+
+BETA 0.29.29: partición conjunta de soportes analíticos y aristas nativas compartidas; véase docs/BREP_02929.md.
+
+BETA 0.29.28: atlas local meridiano, toroides, recortes compartidos y validación topológica adaptativa; véase docs/BREP_02928.md.
+
+BETA 0.29.27: partición de celdas analíticas, simplificación residual protegida y recuperación de planos originales; véase docs/BREP_02927.md.
+
+BETA 0.29.26: reconstrucción híbrida regional de cilindros parciales y planos; respaldo anterior intacto. Véase docs/BREP_02926.md.
+
+BETA 0.29.25: reconstrucción por revolución nativa (perfiles de eje a eje) y ruta visible de OpenSCAD portátil. Véase docs/BREP_02925.md.
+
+BETA 0.29.24.1: integración portátil de OpenSCAD bajo demanda, Windows x64. Véase docs/MESH_REPAIR_02924_1.md.
+
+BETA 0.29.23: unión conservadora de envolventes superpuestas con validación independiente. Véase docs/MESH_REPAIR_02923.md.
+
+BETA 0.29.18: reconstrucción automática con intersecciones cilíndricas, perforaciones finitas y respaldo híbrido; panel simplificado conservado. Véase docs/BREP_02918.md.
+
+Atlas radial cerrado de seis parches B-spline, experimental.
+Experimental six-patch closed radial B-spline atlas.
+GUIA_RAPIDA.md · docs/BREP_0297.md
+
+FreeForm Tools 3D — BETA 0.29.6
+Bandas periódicas adaptables y diagnóstico de sustituciones analíticas.
+Adaptive periodic bands and explicit analytic replacement reporting.
+
+FreeForm Tools 3D — BETA 0.29.5
+Bandas B-spline periódicas de dos contornos en la opción experimental de superficies libres.
+Periodic two-rim B-spline bands in the experimental freeform option.
+
+FreeForm Tools 3D — BETA 0.29.4
+Ajuste experimental de superficies B-spline de cuatro lados con tolerancia orgánica independiente.
+Experimental four-sided B-spline fitting with a separate organic tolerance.
+GUIA_RAPIDA.md · docs/QUICK_START.md · docs/BREP_0294.md · docs/BREP_0294_RESULTS.md
+
+FreeForm Tools 3D — BETA 0.29.3
+Reconstrucción de planos, cilindros, conos y esferas. Límites circulares compartidos y control de la conectividad al crear mallas.
+Plane, cylinder, cone and sphere reconstruction. Shared circles and verified native mesh connectivity.
+GUIA_RAPIDA.md · docs/QUICK_START.md · docs/BREP_0293.md · docs/BREP_0293_RESULTS.md
+
+FreeForm Tools 3D — BETA 0.29.2
+Reconstrucción analítica de planos y cilindros con contornos compartidos y control de desviación.
+Analytic plane and cylinder reconstruction with shared boundaries and deviation checks.
+GUIA_RAPIDA.md · docs/QUICK_START.md · docs/BREP_0292.md · docs/BREP_0292_RESULTS.md
+
+FreeForm Tools 3D — BETA 0.29.1
+Reconstrucción de regiones planas de mallas a BRep. Se conservan el original y los índices de triángulos pendientes.
+Planar mesh-to-BRep reconstruction with source preservation and pending triangle IDs.
+GUIA_RAPIDA.md · docs/QUICK_START.md · docs/BREP_0291.md · docs/BREP_0291_RESULTS.md
+
 FreeForm Tools 3D — BETA 0.26.23
 Recuperación adaptativa de pcurvas, normalización de envolventes cerradas y edición directa de parches UV con un polo.
 

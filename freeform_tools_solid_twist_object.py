@@ -32,7 +32,8 @@ def build_twist(points,loops,selected,angle):
     if len(s.Faces)!=len(loops) or len(s.Vertexes)!=len(points) or len(s.Edges)!=3*len(bottom): raise ValueError('La torsión no conserva la topología del prisma.')
     for v in s.Vertexes: match(final,xyz(v.Point))
     if not math.isclose(s.Volume,abs(volume(points,loops)),rel_tol=2e-5,abs_tol=1e-7): raise ValueError('El volumen de torsión se desvía del prisma original.')
-    if s.check(True): raise ValueError('La comprobación geométrica de torsión detectó errores.')
+    from freeform_tools_organic_policy import solid_bop
+    solid_bop(s)
     return s
 
 class TwistProxy:
@@ -48,7 +49,9 @@ class TwistProxy:
         o.Proxy=self
     def execute(self,o):
         try:
-            p,f,ids=stored_twist(o); s=build_twist(p,f,ids,float(o.TwistAngle)); s.Placement=o.Placement; o.Shape=s; o.Status='OK'
+            p,f,ids=stored_twist(o); s=build_twist(p,f,ids,float(o.TwistAngle)); s.Placement=o.Placement;
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.Status='OK'
         except Exception as exc:
             o.Shape=Part.Shape(); o.Status=str(exc); raise
     def dumps(self): return None

@@ -1,1 +1,1 @@
-# FreeForm Tools 3D – BETA 0.26.23
+# FreeForm Tools 3D — startup metadata is in package.xml

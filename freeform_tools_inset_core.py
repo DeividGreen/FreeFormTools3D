@@ -25,9 +25,12 @@ def inset_ring(points, distance):
 
 
 def inset(cad,source,index,points,distance):
+    return inset_from_contours(cad,source,index,points,inset_ring(points,distance))
+
+def inset_from_contours(cad,source,index,points,inner):
     original=cad.faces(source)
     if not 0<=index<len(original): raise ValueError('Cara no encontrada.')
-    origin,n,area=cad.cap_data(original[index]); p=list(points); q=inset_ring(p,distance)
+    origin,n,area=cad.cap_data(original[index]); p=list(points); q=list(inner)
     if not plane_member(p,origin,n): raise ValueError('El contorno no está en la cara seleccionada.')
     loop=tuple(range(len(p)))
     if dot(normal(p,loop),n)<0: p.reverse(); q.reverse()
@@ -43,6 +46,7 @@ def recess(cad,source,index,depth):
     original=cad.faces(source)
     if not 0<=index<len(original): raise ValueError('Cara no encontrada.')
     face=original[index]; origin,n,area=cad.cap_data(face)
+    if hasattr(cad,'local_sweep'):return cad.local_sweep(source,index,n,-depth)
     tool=cad.prism(face,tuple(-depth*x for x in n)); expected=area*depth
     if not math.isclose(cad.volume(tool),expected,rel_tol=2e-6,abs_tol=1e-6): raise ValueError('Volumen del vaciado no coherente.')
     cad.contained(source,tool,expected)

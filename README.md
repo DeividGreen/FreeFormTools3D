@@ -2,11 +2,9 @@
 
 # FreeForm Tools 3D
 
-**Advanced direct CAD editing, freeform deformation and organic modeling for FreeCAD.**
+**Direct CAD editing, freeform deformation, mesh editing and reconstruction for FreeCAD.**
 
-Create · Edit · Deform · Transform
-
-[Español](README_ES.md) · [Demonstrations](DEMOS.md) · [Quick start](docs/QUICK_START.md) · [Detailed Spanish guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md) · [User manual](docs/USER_MANUAL.md)
+[Español](README_ES.md) · [Demonstrations](DEMOS.md) · [User manual (previous release)](docs/USER_MANUAL.md) · [Quick start](docs/QUICK_START.md) · [Spanish tool guide](GUIA_RAPIDA.md) · [Known limitations](docs/LIMITATIONS.md) · [Changelog](CHANGELOG.md)
 
 ## See it in action
 
@@ -14,44 +12,65 @@ Create · Edit · Deform · Transform
 
 ![Freeform deformation cage demonstration in FreeCAD](media/demos/01-ffd-cage.gif)
 
-[Open MP4](media/demos/01-ffd-cage.mp4) · [Explore all six demonstrations](DEMOS.md)
+[Open MP4](media/demos/01-ffd-cage.mp4) · [Explore the demonstration gallery](DEMOS.md)
 
-## What is it?
+The gallery and illustrated manual document the earlier public release. For the new tools, see the updated [tool guide](GUIA_RAPIDA.md) (Spanish) and [changelog](CHANGELOG.md).
 
-FreeForm Tools 3D brings direct editing and freeform modeling to FreeCAD while working with CAD boundary representation (BRep), rather than converting objects to polygon meshes. It complements traditional parametric modeling, combining technical precision with organic shape exploration.
+## Public release 0.29.82
 
-## Main features
+FreeForm Tools 3D complements parametric modeling with interactive spatial tools. CAD operations work with BRep geometry where supported; mesh operations work directly on triangulated geometry. The workbench can also attempt to recover native CAD surfaces from a mesh.
 
 | Tool family | Capabilities |
 |---|---|
-| Direct CAD editing | Move, rotate and scale vertices, edges and faces; optional planarity and proportional editing |
-| Selection and snapping | Brush and rectangular selection; axis-aligned vertex snapping; optional fusion on compatible planar solids |
-| FFD cage | Move, rotate and scale control nodes or entire layers; successive deformation stages |
-| Solid modifiers | Total and local twist; protected regions; compatible circular sections and holes |
-| Surface modeling | Subdivision, inset, extrusion, crease smoothing, reconstruction and unification |
-| Surface utilities | Independent face copies, native 3D offset, CAD preparation |
-| 3D curves and sweeps | Polylines, B-splines, interpolated curves, tangency controls, profiles and complex sweeps |
+| 3D curves | Polylines, nodes, alignment, length, corner rounding, B-splines, interpolation and tangency controls |
+| Profiles and sweeps | Normal profiles, multi-section sweeps, auxiliary guides and channel correspondence |
+| Direct CAD editing | Movable vertices, edges and faces; proportional editing, snapping, compatible planarity and geometric constraints |
+| Selection | Brush and rectangular CAD selection, with visible/through options |
+| Freeform modifiers | FFD cage, global and local twist, protected regions and Bend for compatible CAD and meshes |
+| Surface modeling | Subdivision, inset, extrusion and depression, edge smoothing, face unification |
+| CAD utilities | Interactive viewport cut, face copies, native Part offset, independent copy and CAD preparation |
+| Direct mesh editing | Vertex, edge and triangle selection, transforms, contours, section insertion, adaptive refinement and smoothing |
+| Mesh to CAD | Automatic surface recognition, reconstruction, comparison of recognized regions and output face types |
+| Mesh repair | Defect inspection, repair on a copy, local hole closure and preparation of compatible intersecting shells |
+
+The tools are organized into toolbar groups. Open the arrow beside a group to see its related commands, or use the workbench menu. Hover over controls for contextual help.
+
+### Highlights since the previous public release
+
+- A dedicated mesh modeling, inspection, repair and mesh-to-BRep workflow.
+- Bend and twist with protected ends, more flexible cage deformation with fixed elements and rigid mobile groups.
+- Adaptive curved inset, CAD recovery for chained editing and an interactive viewport cut tool.
+- Cleaner public panels, native viewport navigation in the mesh editor and task-local keyboard shortcuts for CAD transforms and selection.
+
+### Keyboard shortcuts
+
+When the 3D viewport has keyboard focus and the corresponding task panel is active:
+
+- **Shift+G / R / S:** Move / Rotate / Scale.
+- **Shift+V / E / F:** Vertex / Edge / Face selection in the CAD brush/frame selector.
 
 ## Installation
 
-1. Download or clone this repository. For a ZIP download, extract it and rename the extracted directory to `FreeFormTools3D`.
-2. In FreeCAD's Python console, run `print(App.getUserAppDataDir())` to find your user data directory.
-3. Close FreeCAD and place the directory in its `Mod` subdirectory. The path must end in `Mod/FreeFormTools3D/InitGui.py`.
-4. Remove or move any older VertexTools3D installation outside `Mod` to avoid shortcut conflicts.
+1. Download the public release ZIP from [GitHub Releases](https://github.com/DeividGreen/FreeFormTools3D/releases).
+2. In FreeCAD's Python console, run `print(App.getUserAppDataDir())` to locate your user data directory.
+3. Close FreeCAD. Extract the archive and place its `FreeFormTools3D` folder into the user directory's `Mod` folder. The final path must end in `Mod/FreeFormTools3D/InitGui.py`.
+4. When updating, replace the previous workbench folder entirely (keep a backup outside `Mod`). Do not install two editions side by side. Move any obsolete VertexTools3D installation outside `Mod`.
 5. Restart FreeCAD and select **FreeForm Tools 3D**.
 
-Requires FreeCAD with Part, Draft, Qt/PySide, Pivy and NumPy available in its Python environment. Tested by the developer on Windows with FreeCAD 26.3.0; other versions and platforms have not yet been verified. The workbench follows the FreeCAD interface language: Spanish for Spanish, English for other languages. Restart FreeCAD after changing language. Some technical diagnostics may still appear in Spanish.
+Requires the FreeCAD Python environment with Part, Draft, Qt/PySide, Pivy and NumPy. No separate Python or external mesh-to-CAD engine is required. Some optional reconstruction candidates can use available SciPy/VTK; the regular reconstruction does not require installing them separately. Mesh repair may offer an optional portable OpenSCAD installation on supported Windows systems, with explicit consent.
 
-## Beta status
+The developer uses FreeCAD 26.3 on Windows; selected automated and native checks also ran on FreeCAD 1.0/Linux. Other versions and platforms are not comprehensively validated.
 
-Version **0.26.24** — first public beta candidate. Keep backups. Many CAD editing operations create independent copies; some linked curve operations edit their source. Not every BRep topology is supported. Invalid reconstructions are rejected rather than deliberately bypassing BOP checks. See [known limitations](docs/LIMITATIONS.md).
+## Language and feedback
 
-## Feedback and development
+The interface follows FreeCAD's language: Spanish for Spanish and English otherwise. Restart FreeCAD after changing it. Some technical messages remain in Spanish.
 
-Report reproducible issues with FreeCAD version, workbench version, selection, parameters, Report View output and a shareable minimal FCStd/BRep if possible. Do not upload confidential designs. Future development aims at a shared general-purpose deformation engine; Bend is planned, not implemented.
+Keep original models and verify results before manufacturing or exporting. Surface recognition does not guarantee that each recognized region will become a native CAD face; mixed or faceted reconstructions are possible. Mesh repair is not universal. See [known limitations](docs/LIMITATIONS.md).
+
+To report an issue, include FreeCAD and workbench versions, the tool, selection, parameters, reproducible steps, screenshots/Report View output and, if possible, a small shareable FCStd or STL file. Do not upload confidential designs.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — [LICENSE](LICENSE). See [LICENSE_FcSubDModelerWB](LICENSE_FcSubDModelerWB) and [Untessellator license notice](vendor/LICENSE_Untessellator) for retained third-party code/reference attribution. The optional inverse SubD candidate adapts Catmull–Clark subdivision and interpolation from [FcSubDModelerWB](https://github.com/sedatkrn/FcSubDModelerWB), Sedat Kuran (MIT). See [technical notes](docs/BREP_02915.md).
 
-Translation contributions: [translation guide](docs/TRANSLATIONS.md).
+[Translation guide](docs/TRANSLATIONS.md) · [Build profiles](docs/BUILD_PROFILES.md)

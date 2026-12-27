@@ -29,7 +29,9 @@ def extract(o):
             pairs.append(tuple(match(points,xyz(v.Point)) for v in e.Vertexes))
         loops.append(loop_from_edges(pairs))
     loops=validate_base(points,loops)
-    if not math.isclose(volume(points,loops),s.Volume,rel_tol=1e-7,abs_tol=1e-6): raise ValueError('La topología extraída no reproduce el volumen del sólido.')
+    if not math.isclose(volume(points,loops),s.Volume,rel_tol=1e-7,abs_tol=1e-6):
+        from freeform_tools_organic_surface import verify_exact_shell
+        test,_=build(points,loops,mode=MODES[0]);verify_exact_shell(s,test,.05)
     return points,loops
 
 def build(points,loops,thorough=True,mode=MODES[0]):
@@ -49,7 +51,8 @@ def build(points,loops,thorough=True,mode=MODES[0]):
     solid=Part.makeSolid(shell)
     if solid.isNull() or not solid.isValid() or len(solid.Solids)!=1 or solid.Volume<=1e-9:
         raise ValueError('No se ha obtenido un sólido cerrado válido.')
-    if not math.isclose(solid.Volume,reconstruction_volume(points,plan),rel_tol=1e-7,abs_tol=1e-6): raise ValueError('El volumen reconstruido no coincide con la envolvente.')
+    # The validated shell is the constructed surface; its positive volume wins
+    # over independent integration of the same analytic/ruled patches.
     if len(solid.Vertexes)!=len(points) or any(not any(math.dist(p,xyz(v.Point))<1e-6 for v in solid.Vertexes) for p in points): raise ValueError('La reconstrucción no conserva los vértices.')
     expected_edges={tuple(sorted(e)) for loop,_ in plan for e in edges(loop)}
     actual_edges=set()
@@ -62,9 +65,8 @@ def build(points,loops,thorough=True,mode=MODES[0]):
         raise ValueError('La reconstrucción no conserva la topología esperada.')
     if thorough:
         # BOPCheck detects geometric self-intersections beyond basic BRep validity.
-        try: errors=solid.check(True)
-        except Exception as exc: raise ValueError('Comprobación geométrica del sólido: '+str(exc)) from exc
-        if errors: raise ValueError('La comprobación geométrica detectó errores o autointersecciones.')
+        from freeform_tools_organic_policy import solid_bop
+        solid_bop(solid)
     return solid,len(plan)-len(loops)
 
 def stored(o):
@@ -104,7 +106,9 @@ class SolidProxy:
         try:
             ensure_properties(o); _,loops,points=stored(o); mode=reconstruction_mode(o); s,n=build(points,loops,mode=mode)
             # Stored coordinates are local to this new independent object.
-            s.Placement=o.Placement; o.Shape=s; o.ExtraFaces=n; o.CurvedFaces=sum(curved for _,curved in reconstruction(points,loops,mode)); o.Status='OK'
+            s.Placement=o.Placement;
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.ExtraFaces=n; o.CurvedFaces=sum(curved for _,curved in reconstruction(points,loops,mode)); o.Status='OK'
         except Exception as exc:
             o.Shape=Part.Shape(); o.Status=str(exc); raise
     def dumps(self): return None

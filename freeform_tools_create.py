@@ -20,7 +20,7 @@ class CreatePanel:
             self.minimum=len(self.points)
         self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Dibujar trayectoria 3D'))
         layout=QtWidgets.QVBoxLayout(self.form)
-        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+
         hint=QtWidgets.QLabel(_fftr('Añade puntos con clics o XYZ. Automático sigue las vistas principales y conserva el último plano en vistas oblicuas. Aceptar confirma la trayectoria.')); hint.setWordWrap(True); layout.addWidget(hint)
         self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+hint.text()).strip()));hint.hide()
         self.clicks=QtWidgets.QCheckBox(_fftr('Dibujar con clic izquierdo en la vista 3D')); self.clicks.setChecked(True); layout.addWidget(self.clicks)
@@ -210,7 +210,7 @@ class CreateCommand:
         try:
             if hasattr(Gui.Control,'activeDialog') and Gui.Control.activeDialog(): raise ValueError('Cierra primero el panel de tareas activo.')
             panel=CreatePanel(App.ActiveDocument); common.SESSION=panel
-            Gui.Selection.clearSelection(); Gui.Control.showDialog(panel); panel.activate()
+            Gui.Selection.clearSelection(); from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()

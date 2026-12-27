@@ -165,11 +165,10 @@ class TubeCommand:
             sels=Gui.Selection.getSelectionEx()
             if not sels or any(s.Object!=sels[0].Object for s in sels):raise ValueError('Selecciona un único cilindro o tubo.')
             o=source_object(sels[0].Object)
-            panel=TubePanel(o,[e for s in sels for e in s.SubObjects],self.mode);common.SESSION=panel;Gui.Control.showDialog(panel);panel.activate();Gui.Selection.clearSelection()
+            panel=TubePanel(o,[e for s in sels for e in s.SubObjects],self.mode);common.SESSION=panel;from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel);panel.activate();Gui.Selection.clearSelection()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()
                 try:Gui.Control.closeDialog()
                 except Exception:pass
             message(e);report(e)
-Gui.addCommand('FFT3D_CircularSections',TubeCommand())

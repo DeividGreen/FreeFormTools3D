@@ -1,0 +1,6 @@
+PASS box 6 -> 6 sampled error 0.00042233645130159743 volume change 0.00013694990066426271 expected deviation 0.00013694990066426271 warnings [] seconds 9.75
+PASS successive 6 -> 6 sampled error 0.0007043798107288952 volume change 5.6765380551659916e-05 expected deviation 5.6765380551659916e-05 warnings [] seconds 14.5
+PASS tube 4 -> 10 sampled error 0.00047667971444308405 volume change 0.0005055010490417899 expected deviation 0.0005055010490417899 warnings [] seconds 14.67
+PASS eccentric hole 7 -> 10 sampled error 0.0004383502754536491 volume change 0.5080796783397012 expected deviation 0.00010134994636867845 warnings [] seconds 13.84
+PASS placed X axis oblique direction 6 -> 6 sampled error 0.00017764876314360354 volume change 4.349890367905118e-05 expected deviation 4.349890370125564e-05 warnings [] seconds 6.14
+PASS identity and local collapse rejection

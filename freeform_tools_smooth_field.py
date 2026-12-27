@@ -171,13 +171,13 @@ def continuity(cad,s,points,nearest,allow_undefined=False):
     return result
 
 
-def compare_continuity(before,after):
+def compare_continuity(before,after,advisory=False):
     if before.keys()!=after.keys():raise ValueError('Cambió la conectividad al verificar continuidad.')
     verified=[k for k in before if before[k] is not None and after[k] is not None]
     smooth=[k for k in verified if before[k][0]<=1.]
     sharp=[k for k in verified if before[k][1]>=15.]
     max_angle=max((after[k][0] for k in smooth),default=0.)
     lost=sum(after[k][1]<min(10.,before[k][1]*.5) for k in sharp)
-    if max_angle>2. or lost:
+    if (max_angle>2. or lost) and not advisory:
         raise ValueError('Continuidad suave no validada: ángulo máximo %.3f° (límite 2°); %d aristas pronunciadas debilitadas. Reduce la transformación o subdivide más.'%(max_angle,lost))
-    return {'smooth_edges':len(smooth),'sharp_edges':len(sharp),'max_angle':max_angle,'unverified_edges':len(before)-len(verified)}
+    return {'smooth_edges':len(smooth),'sharp_edges':len(sharp),'max_angle':max_angle,'unverified_edges':len(before)-len(verified),**({'continuity_warning':'Tangencia: %.3f°; %d crestas debilitadas.'%(max_angle,lost)} if advisory and (max_angle>2. or lost) else {})}

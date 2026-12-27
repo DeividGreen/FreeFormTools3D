@@ -78,6 +78,7 @@ class SubdividePanel:
                     CurvedEditProxy(result,local,local_nodes); result.Placement=placement; result.ViewObject.Proxy=0
                 result.Label=o.Label+' — Subdivisión'; result.ViewObject.ShapeColor=o.ViewObject.ShapeColor; result.ViewObject.DisplayMode='Flat Lines'; self.doc.recompute()
                 if result.Status!='OK' or result.Shape.isNull() or not result.Shape.isValid() or len(result.Shape.Faces)!=len(self.calc.cells) or len(result.Shape.Vertexes)!=len(self.calc.nodes): raise ValueError('No se pudo guardar la subdivisión.')
+                if self.calc.warnings:result.addProperty('App::PropertyStringList','FFT3DGeometryWarnings','FreeForm Tools 3D').FFT3DGeometryWarnings=self.calc.warnings;result.setEditorMode('FFT3DGeometryWarnings',1)
                 o.ViewObject.Visibility=False; result.ViewObject.Visibility=True; self.doc.commitTransaction()
             except Exception: self.doc.abortTransaction(); self.doc.recompute(); raise
             Gui.Selection.clearSelection(); self.cleanup(); Gui.Control.closeDialog(); return True
@@ -92,7 +93,7 @@ class SubdividePanel:
         if common.SESSION is self: common.SESSION=None
 
 class SubdivideCommand:
-    def GetResources(self): return {'Accel':'J, L','Pixmap':os.path.join(common.ICONS,'subdivide.svg'),'MenuText':_fftr('Subdividir caras y aristas de sólido 3D'),'ToolTip':_fftr('Cortes en anillo y subdivisión CAD. En caras no compatibles con el editor original abre la división U/V; en aristas de tubos abre el editor de secciones. J, V fuerza U/V.')}
+    def GetResources(self): return {'Accel':'J, L','Pixmap':os.path.join(common.ICONS,'subdivide.svg'),'MenuText':_fftr('Subdividir caras y aristas de sólido 3D'),'ToolTip':_fftr('Cortes en anillo y subdivisión CAD. En caras no compatibles con el editor original abre la división U/V. J, V fuerza U/V.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
@@ -102,8 +103,8 @@ class SubdivideCommand:
             from freeform_tools_tube_dispatch import dispatch
             if not sels or any(s.Object!=sels[0].Object for s in sels): raise ValueError('Selecciona caras o aristas de un mismo sólido.')
             o=sels[0].Object; names=[n for s in sels for n in s.SubElementNames]
-            # Keep tube section insertion on circular edges and planar caps;
-            # a cylindrical side or whole solid uses the exact UV tool.
+            # Retain section editing only for legacy parametric tube objects.
+            # A cylindrical side or whole solid uses the exact UV tool.
             all_faces=bool(names) and all(n.startswith('Face') and n[4:].isdigit() for n in names)
             side=all_faces and any(type(o.Shape.getElement(n).Surface).__name__!='Plane' for n in names)
             if names and not side and dispatch(sels,4): return
@@ -114,7 +115,7 @@ class SubdivideCommand:
                 except ValueError:
                     if not all_faces: raise
                     panel=UVPanel(o,names)
-            common.SESSION=panel; Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+            common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

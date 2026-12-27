@@ -13,6 +13,10 @@ class CurvedExtrudePanel:
     color=MovePanel.color; line=MovePanel.line
     def __init__(self,o,name):
         self.obj=o; self.doc=o.Document; self.name=name; self.source=checked_shape(o)
+        self.original_source=self.source
+        from freeform_tools_cad_input_recovery import prepare_selected
+        self.source,mapped,self.preparation_notes=prepare_selected(self.source,(name,))
+        self.name=name=mapped[0]
         self.face,self.points,self.loop,self.normal=extrusion_data(self.source,name)
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
         self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Extruir cara — conservar superficies curvas')); layout=QtWidgets.QVBoxLayout(self.form)
@@ -62,7 +66,7 @@ class CurvedExtrudePanel:
             o=self.doc.getObject(self.obj.Name)
             if o is None or App.ActiveDocument!=self.doc: raise ValueError('El documento original ya no está activo.')
             current=checked_shape(o)
-            if not current.isEqual(self.source) and current.exportBrepToString()!=self.source.exportBrepToString(): raise ValueError('El sólido original cambió durante la edición.')
+            if not current.isEqual(self.original_source) and current.exportBrepToString()!=self.original_source.exportBrepToString(): raise ValueError('El sólido original cambió durante la edición.')
             inward=self.distance.value()<0
             if inward:
                 from freeform_tools_inset_object import build_recess,save_result
@@ -71,10 +75,19 @@ class CurvedExtrudePanel:
             self.doc.openTransaction('FreeForm Tools 3D: extrusión BRep')
             try:
                 if inward:
-                    save_result(self.doc,o,s,' — Vaciado'); self.doc.commitTransaction()
+                    result=save_result(self.doc,o,s,' — Vaciado')
+                    if self.source is not self.original_source:
+                        from freeform_tools_organic_policy import store_warnings
+                        store_warnings(result,self.preparation_notes,merge=True)
+                    self.doc.commitTransaction()
                 else:
                     result=self.doc.addObject('Part::Feature','FFT3DCurvedExtrusion'); result.addProperty('App::PropertyString','FFT3DGeometry','FreeForm Tools 3D').FFT3DGeometry=self.geometry_tag; result.setEditorMode('FFT3DGeometry',1)
                     result.Shape=s; result.Label=o.Label+self.result_suffix; result.ViewObject.ShapeColor=o.ViewObject.ShapeColor; result.ViewObject.DisplayMode='Flat Lines'; self.doc.recompute()
+                    from freeform_tools_organic_policy import record_solid_warnings
+                    record_solid_warnings(result,result.Shape)
+                    if self.source is not self.original_source:
+                        from freeform_tools_organic_policy import store_warnings
+                        store_warnings(result,self.preparation_notes,merge=True)
                     if result.Shape.isNull() or not result.Shape.isValid(): raise ValueError('No se pudo guardar la extrusión.')
                     o.ViewObject.Visibility=False; result.ViewObject.Visibility=True; self.doc.commitTransaction()
             except Exception: self.doc.abortTransaction(); self.doc.recompute(); raise
@@ -95,6 +108,10 @@ class AnalyticExtrudePanel(CurvedExtrudePanel):
     def __init__(self,o,name):
         from freeform_tools_analytic_extrude import preview_data
         self.obj=o; self.doc=o.Document; self.name=name; self.source=checked_shape(o)
+        self.original_source=self.source
+        from freeform_tools_cad_input_recovery import prepare_selected
+        self.source,mapped,self.preparation_notes=prepare_selected(self.source,(name,))
+        self.name=name=mapped[0]
         self.face,self.normal,self.area,self.paths=preview_data(self.source,name)
         self.view=Gui.activeDocument().activeView(); self.root=self.view.getSceneGraph(); self.overlay=None; self.closed=False
         self.form=QtWidgets.QWidget(); self.form.setWindowTitle(_fftr('Extruir cara — contornos y agujeros')); layout=QtWidgets.QVBoxLayout(self.form)

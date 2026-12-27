@@ -68,5 +68,10 @@ class Subdivision:
         if same_keys(s,self.nodes)!=self.keys: raise ValueError('La subdivisión ha alterado las aristas previstas.')
         # Splitting exact surfaces can change the default quadrature. This
         # check is supplementary to exact patch segmentation and BOP.
-        if not math.isclose(s.Volume,self.shape.Volume,rel_tol=.002,abs_tol=1e-6): raise ValueError('La subdivisión no conserva el volumen dentro de la tolerancia numérica.')
+        from freeform_tools_organic_policy import solid_bop
+        self.warnings=solid_bop(s)
+        if not math.isclose(s.Volume,self.shape.Volume,rel_tol=.002,abs_tol=1e-6):
+            from freeform_tools_organic_surface import verify_exact_shell
+            verify_exact_shell(self.shape,s,.05)
+            self.warnings.append('Discrepancia de integración de volumen %.6g mm³; geometría contrastada.'%(s.Volume-self.shape.Volume))
         return s

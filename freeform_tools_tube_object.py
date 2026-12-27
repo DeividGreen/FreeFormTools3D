@@ -39,7 +39,10 @@ class TubeProxy:
         g='FreeForm Tools 3D'; o.addProperty('App::PropertyString','Sections',g,'Centros, normales y radios de las secciones circulares.').Sections=json.dumps(rows)
         o.addProperty('App::PropertyString','Status',g); o.setEditorMode('Status',1); o.setEditorMode('Placement',1); o.setEditorMode('Sections',1); o.Proxy=self
     def execute(self,o):
-        try: o.Shape=build(json.loads(o.Sections)); o.Status='OK'
+        try:
+            s=build(json.loads(o.Sections))
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.Status='OK'
         except Exception as e: o.Status=str(e); raise
     def dumps(self):return None
     def loads(self,state):pass

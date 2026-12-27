@@ -122,8 +122,8 @@ def orthogonal_base(cad,shape):
     if not all(cad.planar(f) for f in faces):return None
     if all(cad.rectangular(f) for f in faces):return None
     cad.basic(shape)
-    error=cad.bop_error(shape)
-    if error:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+error)
+    from freeform_tools_organic_policy import operation_bop
+    operation_bop(cad,shape)
     out=[]
     for f in faces:
         if cad.rectangular(f):out.append(f);continue
@@ -139,13 +139,16 @@ def orthogonal_base(cad,shape):
         for x,y in zip(u,u[1:]):
             for z,t in zip(v,v[1:]):parts.extend(cad.patch(f,(x,y,z,t),False))
         if not parts or not all(cad.rectangular(q) for q in parts):return None
-        if not math.isclose(sum(cad.area(q) for q in parts),cad.area(f),rel_tol=1e-7,abs_tol=1e-9):return None
+        if getattr(cad,'organic_policy',False):cad.verify_partition(f,parts)
+        elif not math.isclose(sum(cad.area(q) for q in parts),cad.area(f),rel_tol=1e-7,abs_tol=1e-9):return None
         out.extend(parts)
-    r=cad.sew(out);cad.basic(r);cad.check_bounds(shape,r)
-    if not math.isclose(cad.volume(r),cad.volume(shape),rel_tol=1e-7,abs_tol=1e-8):raise ValueError('La preparación ortogonal no conserva el volumen.')
+    r=cad.sew(out);cad.basic(r)
+    if getattr(cad,'organic_policy',False):cad.verify_split(shape,r)
+    else:
+        cad.check_bounds(shape,r)
+        if not math.isclose(cad.volume(r),cad.volume(shape),rel_tol=1e-7,abs_tol=1e-8):raise ValueError('La preparación ortogonal no conserva el volumen.')
     r=conform(cad,r)
-    error=cad.bop_error(r)
-    if error:raise ValueError('La preparación ortogonal no supera BOP.\n'+error)
+    operation_bop(cad,r)
     return r
 
 
@@ -284,14 +287,14 @@ def smooth_model(m,strength,protect=True,angle=30.,manual=(),tangent_blend=False
         # sharp unprotected edges is permitted. Preserve protected creases.
         smooth=[k for k,(hi,lo) in original.items() if hi<=1.]
         max_angle=max((after[k][0] for k in smooth),default=0.)
-        if max_angle>2.:
+        if max_angle>2. and not getattr(m,'organic_policy',False):
             last_continuity=ValueError('Suavizado: continuidad original no validada (%.3f°). Reduce intensidad o usa subdivisión exacta.'%max_angle)
             if tangent_blend:continue
             raise last_continuity
         for k in fixed:
             if k in original and original[k][1]>=15 and after[k][1]<min(10.,original[k][1]*.5):raise ValueError('Una arista protegida pierde su carácter pronunciado. Reduce intensidad.')
         rounded=[k for k,(hi,lo) in original.items() if lo>=15 and k not in fixed]
-        return result,{'error':err,'protected':len(fixed),'max_angle':max_angle,'samples':n,'movement':move,'rounded':len(rounded),'rounded_angle':max((after[k][0] for k in rounded),default=0.),'method':'cage'}
+        return result,{'error':err,'protected':len(fixed),'max_angle':max_angle,'samples':n,'movement':move,'rounded':len(rounded),'rounded_angle':max((after[k][0] for k in rounded),default=0.),'method':'cage','warnings':getattr(m,'_assembly_warnings',[])+(['Tangencia aproximada: %.3f°.'%max_angle] if max_angle>2. else [])}
     if last_continuity is not None:raise last_continuity
     hint=' Prueba el refinamiento adicional (lento).' if tangent_blend and not extra_refinement else ''
     raise ValueError('Ajuste de suavizado insuficiente (%s mm; objetivo %.6g). Reduce intensidad o divisiones; se conserva el original.%s'%('sin muestreo' if last is None else '%.6g'%last,m.tol,hint))

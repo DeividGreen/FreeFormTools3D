@@ -63,7 +63,9 @@ class CurvedLocalTwistProxy:
         o.Proxy=self
     def execute(self,o):
         try:
-            s=build_curved_twist(o.BaseBRep,o.TwistFace,float(o.TwistAngle),float(o.TwistReach),json.loads(o.LockedNodes)); s.Placement=o.Placement; o.Shape=s; o.Status='OK'
+            s=build_curved_twist(o.BaseBRep,o.TwistFace,float(o.TwistAngle),float(o.TwistReach),json.loads(o.LockedNodes)); s.Placement=o.Placement;
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.Status='OK'
         except Exception as exc:
             o.Shape=Part.Shape(); o.Status=str(exc); raise
     def dumps(self): return None

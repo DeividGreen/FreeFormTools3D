@@ -2,6 +2,7 @@
 No intermediate sewing or BOP; original rim and tangent checks are mandatory.
 """
 import math
+from time import perf_counter
 from functools import lru_cache
 import numpy as np
 from freeform_tools_crease_core import angle
@@ -22,7 +23,7 @@ class IncompleteGridError(ValueError):
 
 def uv(side,t):return ((0.,t),(1.,t),(t,0.),(t,1.))[side]
 
-def coverage(cad,f,m,edges,side):
+def coverage(cad,f,m,edges,side,eps=1e-7):
     a,b,c,d=cad.bounds_uv(f);intervals=[]
     for e in edges:
         q=np.asarray(cad.edge_uv(f,e,np.linspace(0,1,17)),float)
@@ -30,20 +31,24 @@ def coverage(cad,f,m,edges,side):
         u,v=((x,y),(y,1-x),(1-x,1-y),(1-y,x))[m.rotation]
         if m.flip:v=1-v
         fixed,t=(u,v) if side<2 else (v,u)
-        if not np.isfinite(q).all() or np.max(abs(fixed-side%2))>1e-7 or min(t)<-1e-7 or max(t)>1+1e-7:return False
+        if not np.isfinite(q).all() or np.max(abs(fixed-side%2))>eps or min(t)<-eps or max(t)>1+eps:return False
         intervals.append((min(t),max(t)))
     end=0.
     for lo,hi in sorted(intervals):
-        if abs(lo-end)>1e-7 or hi<=lo:return False
+        if abs(lo-end)>eps or hi<=lo:return False
         end=hi
-    return bool(intervals) and abs(end-1.)<=1e-7
+    return bool(intervals) and abs(end-1.)<=eps
 
 from freeform_tools_uv_boundary import rectangular_boundary
 
 
-def lattice(cad,faces,edges,crest_limit,minimum=3,organic=False,join_limit=4e-8,allow_irregular=False):
-    if not minimum<=len(faces)<=36:raise ValueError('Retícula B-spline: selecciona entre 3 y 36 caras (para dos se utiliza el motor anterior).')
-    if not all((organic and rectangular_boundary(cad,f)) or cad.rectangular(f) for f in faces):raise ValueError('Retícula: solo parches rectangulares UV sin agujeros ni polos.')
+def lattice(cad,faces,edges,crest_limit,minimum=3,organic=False,join_limit=4e-8,allow_irregular=False,policy=None):
+    policy=policy or {}
+    eps=policy.get("uv_eps",1e-7); max_cells=policy.get("max_cells",36)
+    from freeform_tools_reconstruct_reparam import mapped
+    def make(f,r,flip=False):return mapped(cad,f,r,flip,policy)
+    if not minimum<=len(faces)<=max_cells:raise ValueError("Retícula B-spline: tamaño fuera del presupuesto de %d caras."%max_cells)
+    if not all((organic and rectangular_boundary(cad,f,eps)) or cad.rectangular(f) for f in faces):raise ValueError('Retícula: solo parches rectangulares UV sin agujeros ni polos.')
     lookup=_topology_index(edges,cad.same,getattr(cad,'topology_key',None));owners=[[] for e in edges]
     for i,f in enumerate(faces):
         for e in cad.face_edges(f):
@@ -57,20 +62,29 @@ def lattice(cad,faces,edges,crest_limit,minimum=3,organic=False,join_limit=4e-8,
         if a is None or not math.isfinite(a):raise ValueError('No se pudo medir una cresta interna.')
         crest=max(crest,a)
     if crest>crest_limit:raise ValueError('Cresta interna medida %.6g°; máximo autorizado %.6g°.'%(crest,crest_limit))
-    placed={0:((0,0),_mapping(faces[0],cad,0))};todo=[0];occupied={(0,0):0}
+    placed={0:((0,0),make(faces[0],0))};todo=[0];occupied={(0,0):0}
     while todo:
         i=todo.pop(0);pos,m=placed[i]
         for j,es in links[i].items():
-            sides=[k for k in range(4) if coverage(cad,faces[i],m,es,k)]
+            sides=[k for k in range(4) if coverage(cad,faces[i],m,es,k,eps)]
             if len(sides)!=1:raise ValueError('Retícula: los vecinos deben compartir un lado UV completo; no se admiten uniones en T internas.')
             k=sides[0];target=tuple(a+b for a,b in zip(pos,DIRS[k]));other=k^1
             def compatible(n):
-                return coverage(cad,faces[j],n,es,other) and max(np.linalg.norm(m(*uv(k,t))-n(*uv(other,t))) for t in np.linspace(0,1,129 if organic else 65))<=join_limit
+                return coverage(cad,faces[j],n,es,other,eps) and max(np.linalg.norm(m(*uv(k,t))-n(*uv(other,t))) for t in np.linspace(0,1,129 if organic else 65))<=join_limit
             if j in placed:
                 if placed[j][0]!=target or not compatible(placed[j][1]):raise GridMappingError('Retícula: ciclo UV incompatible o periódico.')
                 continue
             if target in occupied:raise ValueError('Retícula: superposición de celdas.')
-            n=next((n for r in range(4) for flip in (False,True) for n in [_mapping(faces[j],cad,r,flip)] if compatible(n)),None)
+            n=None
+            for r in range(4):
+                if n is not None:break
+                for flip in (False,True):
+                    try:
+                        base=_mapping(faces[j],cad,r,flip)
+                        if not coverage(cad,faces[j],base,es,other,eps):continue
+                        candidate=make(faces[j],r,flip) if policy.get('reparam') else base
+                        if compatible(candidate):n=candidate;break
+                    except ValueError:continue
             if n is None:raise GridMappingError('Retícula: parametrización incompatible en un lado compartido.')
             placed[j]=(target,n);occupied[target]=j;todo.append(j)
     if len(placed)!=len(faces):raise ValueError('Retícula desconectada.')
@@ -108,6 +122,7 @@ def locate(t,breaks):
     return i,float(np.clip((t-breaks[i])/(breaks[i+1]-breaks[i]),0,1))
 
 def native(cad,cells,breaks,refine,organic=False):
+    if any(getattr(m,"warped",False) for _,m,_ in cells.values()):return None
     data={ij:_oriented_data(cad,f,m) for ij,(f,m,_) in cells.items()}
     if any(x is None for x in data.values()):return None
     spaces=[]
@@ -184,7 +199,7 @@ def shared_support_candidate(cad,cells,nx,ny,edges,crest,tol,rim_limit):
     if key is None:return None
     boxes={}
     for ij,(f,m,_) in cells.items():
-        if m.rotation!=0 or m.flip or signature(f)!=key:return None
+        if m.rotation!=0 or m.flip or getattr(m,"warped",False) or signature(f)!=key:return None
         if cad.orientation_sign(f)!=cad.orientation_sign(f0):return None
         boxes[ij]=np.asarray(cad.bounds_uv(f),float)
     all_bounds=np.array(list(boxes.values()))
@@ -235,10 +250,13 @@ def shared_support_candidate(cad,cells,nx,ny,edges,crest,tol,rim_limit):
     return (out,err,rim,max(sum(m)-p-1 for k,m,p in data[:2]),ang,'orgánica: reutilización del soporte B-spline común %d×%d'%(nx,ny),crest,crest,samples)
 
 
-def fit_grid(cad,faces,edges,tol,crest_limit,accept_candidate,organic=False,rim_limit=4e-8,layout=None,trim_cells=None,adapt_group=None):
-    cells,nx,ny,crest=layout if layout is not None else lattice(cad,faces,edges,crest_limit,2 if organic else 3,organic,min(rim_limit,tol*.25) if organic else 4e-8)
+def fit_grid(cad,faces,edges,tol,crest_limit,accept_candidate,organic=False,rim_limit=4e-8,layout=None,trim_cells=None,adapt_group=None,policy=None):
+    policy=policy or {}
+    cells,nx,ny,crest=layout if layout is not None else lattice(cad,faces,edges,crest_limit,2 if organic else 3,organic,min(rim_limit,tol*.25) if organic else 4e-8,policy=policy)
     best=None;failures=[]
-    tangent_limit=1. if organic else .2
+    tangent_limit=policy.get("tangent",1. if organic else .2)
+    seam_limit=policy.get("seam",tangent_limit)
+    deadline=policy.get("deadline",float("inf"))
     if organic and trim_cells is None:
         try:
             candidate=shared_support_candidate(cad,cells,nx,ny,edges,crest,tol,rim_limit)
@@ -277,6 +295,7 @@ def fit_grid(cad,faces,edges,tol,crest_limit,accept_candidate,organic=False,rim_
                     spaces.append(_space(e,3))
                 yield (*spaces,None,'retícula: ajuste adaptativo')
         for U,V,den,method in attempts():
+            if perf_counter()>deadline:raise ValueError("Presupuesto de cálculo de región alcanzado.")
             if U is None or V is None:continue
             ku,mu,du,u,iu=U;kv,mv,dv,v,iv=V
             if len(u)*len(v)>20000:continue
@@ -333,7 +352,7 @@ def fit_grid(cad,faces,edges,tol,crest_limit,accept_candidate,organic=False,rim_
                         norm=np.linalg.norm(n0)*np.linalg.norm(n1)
                         if not math.isfinite(norm) or norm<=1e-25:raise ValueError('Tangencia interior degenerada.')
                         seam=max(seam,math.degrees(math.acos(float(np.clip(abs(n0@n1)/norm,0,1)))))
-                if tangent>tangent_limit or seam>tangent_limit:raise ValueError('Tangencia insuficiente: perímetro %.6g°, unión %.6g°.'%(tangent,seam))
+                if tangent>tangent_limit or seam>seam_limit:raise ValueError('Tangencia insuficiente: perímetro %.6g°, unión %.6g°.'%(tangent,seam))
                 extra=None
                 if adapt_group is not None:
                     from freeform_tools_reconstruct_neighbors import split_support,external_rim
@@ -348,11 +367,12 @@ def fit_grid(cad,faces,edges,tol,crest_limit,accept_candidate,organic=False,rim_
                     rim=max(rim,trim_rim);tangent=max(tangent,trim_tangent)
                     method_label='región irregular recortada: '+method
                 else:method_label=method
+                if policy.get("reparam"):method_label+=" / longitud de arco"
                 candidate=(out,err,rim,max(len(u),len(v)),tangent,method_label+' %d×%d'%(nx,ny),crest,seam,at.cache_info().hits)
                 accept_candidate(candidate if extra is None else candidate+(extra,));return candidate
             except Exception as exc:
                 failures.append(str(exc))
-                if len(failures)>=3:raise ValueError('Retícula: candidatos rechazados:\n'+'\n'.join(failures))
+                if len(failures)>=policy.get("candidate_failures",3):raise ValueError('Retícula: candidatos rechazados:\n'+'\n'.join(failures))
         if np.allclose(breaks[0],np.linspace(0,1,nx+1),atol=1e-12,rtol=0) and np.allclose(breaks[1],np.linspace(0,1,ny+1),atol=1e-12,rtol=0):break
     detail='' if best is None else ' Mejor ajuste: interior %.6g mm; perímetro %.6g mm (límite %.6g); método: %s.'%(best[1],best[2],rim_limit,best[3])
     hint=''

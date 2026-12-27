@@ -45,10 +45,15 @@ def build_sphere(cad,source,center,radius,field,tol):
         result=cad.sew(faces);cad.basic(result)
         if (len(cad.faces(result)),len(cad.edges(result)),len(cad.nodes(result)))!=(6,12,8):raise ValueError('La jaula esférica no conserva sus seis parches cuadrangulares.')
         angles=continuity(cad,result,np.asarray(cad.nodes(result)),nearest);maximum=max(a[0] for a in angles.values())
-        if maximum>2.:continue
-        e=cad.bop_error(result)
-        if e:raise ValueError('La jaula esférica no supera BOP. '+e)
-        return result,{'error':err,'max_angle':maximum,'samples':n,'tolerance':tol}
+        if maximum>2. and not getattr(cad,'organic_policy',False):continue
+        warnings=[]
+        if getattr(cad,'organic_policy',False):
+            warnings=cad.organic_bop(result)
+            if maximum>2.:warnings.append('Tangencia esférica aproximada: %.3f°.'%maximum)
+        else:
+            from freeform_tools_organic_policy import operation_bop
+            warnings=operation_bop(cad,result)
+        return result,{'error':err,'max_angle':maximum,'samples':n,'tolerance':tol,'warnings':warnings}
     raise ValueError('No se alcanza el ajuste o la continuidad de la jaula esférica. Reduce la transformación.')
 
 
@@ -75,8 +80,8 @@ def quad_circular_caps(cad,s):
     if not changed:return s
     r=cad.sew(patches);cad.basic(r);cad.check_bounds(s,r)
     if not math.isclose(cad.volume(s),cad.volume(r),rel_tol=1e-6,abs_tol=1e-8):cad.equivalent(s,r)
-    e=cad.bop_error(r)
-    if e:raise ValueError('Las tapas de la jaula no superan BOP. '+e)
+    from freeform_tools_organic_policy import operation_bop
+    operation_bop(cad,r)
     return r
 
 
@@ -89,8 +94,8 @@ def cylinder_model(cad,s):
     for f in cad.faces(divided):patches.extend(quad_disk(cad,f) if cad.planar(f) else [f])
     result=cad.sew(patches);cad.basic(result);cad.check_bounds(s,result)
     if not math.isclose(cad.volume(s),cad.volume(result),rel_tol=1e-6,abs_tol=1e-8):cad.equivalent(s,result)
-    e=cad.bop_error(result)
-    if e:raise ValueError('La preparación del cilindro no supera BOP. '+e)
+    from freeform_tools_organic_policy import operation_bop
+    operation_bop(cad,result)
     return Model(cad,conform(cad,result))
 
 

@@ -92,20 +92,41 @@ class TwistPanel:
         if common.SESSION is self: common.SESSION=None
 
 class TwistCommand:
-    def GetResources(self): return {'Accel':'J, P','Pixmap':os.path.join(common.ICONS,'solidtwist.svg'),'MenuText':_fftr('Torsión suave de sólido 3D'),'ToolTip':_fftr('Gira una cara extrema; prismas rectos y otros sólidos CAD compatibles, incluidos discos unidos por columnas.')}
+    def GetResources(self): return {'Accel':'J, P','Pixmap':os.path.join(common.ICONS,'solidtwist.svg'),'MenuText':_fftr('Torsión total CAD y mallas'),'ToolTip':_fftr('Selecciona un sólido o una malla completa para torsión por eje X/Y/Z. En CAD también puedes seleccionar una cara extrema.')}
     def IsActive(self): return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         panel=None
         try:
             if hasattr(Gui.Control,'activeDialog') and Gui.Control.activeDialog(): raise ValueError('Cierra primero el panel de tareas activo.')
-            try:panel=TwistPanel(*selection())
+            sels=Gui.Selection.getSelectionEx()
+            if sels and any("Mesh" in getattr(x.Object,"PropertiesList",()) for x in sels):
+                from freeform_tools_mesh_cad import is_mesh
+                if any(is_mesh(x.Object) for x in sels):
+                    if any(x.Object!=sels[0].Object for x in sels) or not is_mesh(sels[0].Object):
+                        raise ValueError('Selecciona una única malla.')
+                    from freeform_tools_mesh_twist import MeshTwistPanel
+                    panel=MeshTwistPanel(sels[0].Object)
+                    common.SESSION=panel;from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel);panel.activate();Gui.Selection.clearSelection()
+                    return
+            try:
+                sels=Gui.Selection.getSelectionEx()
+                if sels and all(x.Object==sels[0].Object and not x.SubElementNames for x in sels):
+                    if not is_twisted(sels[0].Object):raise ValueError('Torsión por eje.')
+                panel=TwistPanel(*selection())
             except ValueError as legacy_error:
                 sels=Gui.Selection.getSelectionEx();names=[n for x in sels for n in x.SubElementNames]
-                if not sels or any(x.Object!=sels[0].Object for x in sels) or len(names)!=1 or not names[0].startswith('Face'):raise
-                from freeform_tools_local_twist import general_modifier_panel
-                try:panel=general_modifier_panel()(sels[0].Object,names,full=True)
-                except ValueError as exc:raise exc from legacy_error
-            common.SESSION=panel; Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
+                if not sels or any(x.Object!=sels[0].Object for x in sels):raise
+                if not names:
+                    from freeform_tools_global_twist import GlobalTwistPanel
+                    panel=GlobalTwistPanel(sels[0].Object)
+                elif len(names)==1 and names[0].startswith('Face'):
+                    from freeform_tools_local_twist import general_modifier_panel
+                    try:panel=general_modifier_panel()(sels[0].Object,names,full=True)
+                    except ValueError:
+                        from freeform_tools_global_twist import GlobalTwistPanel
+                        panel=GlobalTwistPanel(sels[0].Object,names[0])
+                else:raise
+            common.SESSION=panel; from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate(); Gui.Selection.clearSelection()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

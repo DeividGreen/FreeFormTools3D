@@ -70,7 +70,7 @@ class DrawCommand:
         panel=None
         try:
             ready(); panel=InterpolationPanel(App.ActiveDocument); common.SESSION=panel
-            Gui.Selection.clearSelection(); Gui.Control.showDialog(panel); panel.activate()
+            Gui.Selection.clearSelection(); from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel); panel.activate()
         except Exception as e:
             if panel is not None:
                 panel.cleanup()
@@ -125,6 +125,8 @@ class TangentDialog:
             self.result=values; self.dialog.accept()
         except Exception as e: self.status.setText(_fftr(str(e)))
     def run(self):
+        from freeform_tools_ui_help import compact_panel
+        compact_panel(self)
         execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
         return self.result if execute()==QtWidgets.QDialog.Accepted else None
 

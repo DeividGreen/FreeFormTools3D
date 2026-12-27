@@ -19,7 +19,7 @@ class ProfileDialog:
         scroll=QtWidgets.QScrollArea(); scroll.setWidgetResizable(True); outer.addWidget(scroll)
         body=QtWidgets.QWidget(); scroll.setWidget(body); layout=QtWidgets.QVBoxLayout(body)
         self.dialog.resize(510,680)
-        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+
         note=QtWidgets.QLabel(_fftr('Trayectoria: '+path.Label)); note.setWordWrap(True); layout.addWidget(note); body.setToolTip(_fftr('El anclaje elegido se sitúa sobre la trayectoria, con los desplazamientos locales indicados. El eje Z local sigue la tangente.'))
         form=QtWidgets.QFormLayout(); layout.addLayout(form)
         if obj: _,kind,_,mode,value,reverse,reference,roll,radius,width,height,anchor,ax,ay,vertex,dx,dy=settings(obj)
@@ -99,6 +99,8 @@ class ProfileDialog:
                 self.root=Gui.activeDocument().activeView().getSceneGraph(); self.overlay=coin.SoSeparator(); self.root.addChild(self.overlay)
             except Exception as exc: self.overlay=None; report(exc)
             self.refresh()
+            from freeform_tools_ui_help import compact_panel
+            compact_panel(self)
             execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
             return self.result if execute()==QtWidgets.QDialog.Accepted else None
         finally:

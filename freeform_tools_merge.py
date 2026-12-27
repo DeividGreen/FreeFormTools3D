@@ -102,8 +102,8 @@ def collapse(points, rings, mobile, reference, tolerance=1e-6, selected=None):
 def build(model,target,mobile,reference,selected=None):
     cad=model.cad;rings=rings_for(model)
     if rings is None or getattr(cad,'allow_open',False):raise ValueError('Fusión disponible solo en sólidos cerrados de caras planas y aristas rectas.')
-    err=cad.bop_error(model.source)
-    if err:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+str(err))
+    from freeform_tools_organic_policy import operation_bop
+    source_warnings=operation_bop(cad,model.source)
     q,loops,sources=collapse(target,rings,mobile,reference,selected=selected)
     fs=[]
     for r,f in zip(loops,sources):
@@ -117,6 +117,5 @@ def build(model,target,mobile,reference,selected=None):
     before=Counter(tuple(sorted(tuple(sorted(e)) for e in edges(r))) for r in loops)
     after=Counter(tuple(sorted(actual[_index(re,e,cad.same)] for e in cad.face_edges(f))) for f in cad.faces(result))
     if before!=after or not all(cad.planar(f) for f in cad.faces(result)):raise ValueError('La reconstrucción ha alterado las caras planas.')
-    err=cad.bop_error(result)
-    if err:raise ValueError('La fusión no supera BOP. Se conserva el original.\n'+str(err))
-    return result,{'error':0.,'samples':0,'merged':True,'merged_count':len(model.points)-len(q),'removed_faces':len(model.faces)-len(loops),'planarity':True,'tolerance':model.tol}
+    warnings=operation_bop(cad,result)
+    return result,{'warnings':warnings,'source_warnings':source_warnings,'error':0.,'samples':0,'merged':True,'merged_count':len(model.points)-len(q),'removed_faces':len(model.faces)-len(loops),'planarity':True,'tolerance':model.tol}

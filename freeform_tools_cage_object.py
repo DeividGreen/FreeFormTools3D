@@ -59,11 +59,13 @@ class PreparedCage:
         self.source=s;self.cad=CAD();self.cad.basic(s)
         b=s.optimalBoundingBox(False,False)
         self.bounds=((b.XMin,b.XMax),(b.YMin,b.YMax),(b.ZMin,b.ZMax))
-        self.tol=max(1e-5,min(.005,float(b.DiagonalLength)*1e-4))
+        from freeform_tools_organic_policy import fit_target
+        from freeform_tools_cad_input_recovery import prepare_source
+        self.tol=fit_target(float(b.DiagonalLength))
         if any(hi-lo<=1e-7 for lo,hi in self.bounds):raise ValueError('Caja de jaula degenerada.')
         self.kind='legacy';self.model=None;self.sphere=None;self.direct=None;self.last_method=None;self.direct_reason=None;self.field_min=None
-        err=self.cad.bop_error(s)
-        if err:raise ValueError('El original no supera BOP. Prepara CAD con J, N.\n'+err)
+        self.working,self.source_warnings=prepare_source(self.cad,s);self.warnings=list(self.source_warnings)
+        s=self.working
         # Keep the exact polynomial implementation for its supported inputs.
         try:
             _,faces,legacy_bounds=source_data(s)
@@ -90,52 +92,76 @@ class PreparedCage:
             except Exception as exc:self.direct_reason=str(exc)
         if self.direct is not None:
             self.kind='direct';self.lines=self.direct.lines;return
-        self.kind='general';self.model=prepare_model(self.cad,s);self.lines=model_lines(self.model)
+        # The panel does not depend on an expensive rectangular-grid conversion.
+        # Accept the actual closed solid first; fit after the user's edit.
+        self.kind='organic'
+        self.lines=[self.cad.edge_samples(e,np.linspace(0,1,17)) for e in s.Edges]
+        self.lines=self.lines[::max(1,(len(self.lines)+159)//160)]
+        if not allow_direct:
+            try:self.model=prepare_model(self.cad,s);self.kind='general';self.lines=model_lines(self.model)
+            except Exception as exc:self.direct_reason=str(exc)
 
-    def build(self,dims,controls,names=(),width=0.):
-        from freeform_tools_cage_general import CageField,build_sphere,build_model
+    def build(self,dims,controls,names=(),width=0.,groups=(),profile=False):
+        from freeform_tools_cage_general import CageField,build_sphere,build_model,prepare_model
         base=lattice(self.bounds,dims);delta=offsets(base,controls)
-        self.last_method=None;self.direct_info=None;self.field_min=None;self.unverified_edges=0
-        if max(abs(x) for d in delta for x in d)<=1e-12:self.last_method='original';return self.source.copy()
+        self.last_method=None;self.direct_info=None;self.field_min=None;self.unverified_edges=0;self.warnings=list(self.source_warnings)
+        if max(abs(x) for d in delta for x in d)<=1e-12:
+            self.last_method='original' if self.working is self.source else 'preparación CAD'
+            return self.working.copy()
         self.field_min=check_field(self.bounds,dims,delta,strict=False)
-        if self.kind=='legacy' and not names:
-            self.last_method='exacta';result=build_legacy(self.source,dims,controls,strict=False)
-            self.cad.basic(result)
-            # build_legacy -> close_faces already performs the full BOP check.
-            return result
+        if self.kind=='legacy' and not names and not groups:
+            try:
+                self.last_method='exacta';result=build_legacy(self.working,dims,controls,strict=False)
+                self.cad.basic(result);return result
+            except Exception as exc:self.direct_reason=str(exc)
         field=CageField(self.bounds,dims,controls)
         if names:
             from freeform_tools_constraints_object import make_mask,verify
-            from freeform_tools_cage_general import prepare_model
             import numpy as np
             field=make_mask(self.source,names,width).wrap(field)
             probes=np.concatenate([np.asarray(q).reshape(-1,3) for q in self.lines])
             if np.max(np.abs(field(probes)-probes))<1e-10:raise ValueError('La jaula no desplaza la superficie protegida. Libera elementos o reduce la transición.')
-            if self.kind=='legacy' and self.model is None:self.model=prepare_model(self.cad,self.source)
-        if self.kind=='sphere':result=build_sphere(self.cad,self.source,*self.sphere,field,self.tol)[0];self.last_method='esférica'
-        else:
-            result=None
-            # A restriction mask may be non-polynomial and discontinuous in
-            # derivatives. Keep that established workflow for this first beta.
-            if self.direct is not None and not names:
+            # Restrictions are verified after the candidate is built.
+        if groups:
+            from freeform_tools_cage_rigid_object import make_field,Recovery,protection_error
+            field=make_field(self.source,groups,width,field,profile)
+        result=None
+        if self.kind=='sphere' and not groups:
+            try:
+                result,info=build_sphere(self.cad,self.working,*self.sphere,field,self.tol)
+                self.last_method='esférica';self.warnings.extend(info.get('warnings',[]))
+            except Exception as exc:self.direct_reason=str(exc)
+        if result is None and self.direct is not None and not names and not groups:
+            try:
+                result,info=self.direct.build(field);self.last_method='directa';self.direct_info=info
+                self.unverified_edges=info.get('unverified_edges',0);self.warnings.extend(info.get('warnings',[]))
+            except Exception as exc:self.direct_reason=str(exc)
+        if result is None:
+            from freeform_tools_organic_surface import deform_solid
+            try:
+                result,info=(deform_solid(self.cad,self.working,field,recovery=Recovery(field)) if groups else deform_solid(self.cad,self.working,field));self.direct_info=info
+                self.last_method='orgánica (contornos CAD)'
+                self.warnings.extend(info.get('warnings',[]))
+            except Exception as organic_error:
                 try:
-                    result,info=self.direct.build(field);self.last_method='directa';self.direct_info=info;self.unverified_edges=info.get('unverified_edges',0)
-                except Exception as exc:self.direct_reason=str(exc)
-            if result is None:
-                try:
-                    if self.model is None:
-                        from freeform_tools_cage_general import prepare_model
-                        self.model=prepare_model(self.cad,self.source)
+                    if self.model is None:self.model=prepare_model(self.cad,self.working)
                     result,info=build_model(self.model,field);self.unverified_edges=info.get('unverified_edges',0)
+                    self.last_method='retícula compatible';self.direct_info=info
+                    self.warnings.extend(info.get('warnings',[]))
+                    if info.get('continuity_warning'):self.warnings.append(info['continuity_warning'])
                 except Exception as exc:
                     detail=('\nFFD directa: '+self.direct_reason) if self.direct_reason else ''
-                    raise ValueError('Retícula FFD: '+str(exc)+detail) from exc
-                self.last_method='retícula compatible'
+                    raise ValueError('FFD orgánica: '+str(organic_error)+'\nRetícula: '+str(exc)+detail) from exc
+        self.warnings=list(dict.fromkeys(self.warnings))
         if names:verify(self.source,result,names,self.tol,field)
+        if groups:
+            error=protection_error(self.source,result,groups,field,self.tol)
+            self.warnings.append('Grupos rígidos: desviación muestreada %.4g mm.'%error)
+            if len(field.poses)<len(groups):self.warnings.append('Se han unido envolventes rígidas coincidentes.')
         return result
 
 
-def build(s,dims,controls,names=(),width=0.,allow_direct=True):return PreparedCage(s,allow_direct).build(dims,controls,names,width)
+def build(s,dims,controls,names=(),width=0.,allow_direct=True,groups=(),profile=False):return PreparedCage(s,allow_direct).build(dims,controls,names,width,groups,profile)
 
 
 class CageProxy:
@@ -146,6 +172,7 @@ class CageProxy:
         o.addProperty('App::PropertyIntegerList','CageDimensions',g,'Nodos de control en X, Y, Z.').CageDimensions=[int(x) for x in dims]
         o.addProperty('App::PropertyVectorList','CageControls',g,'Posiciones mundiales de la jaula.').CageControls=[vec(p) for p in controls]
         o.addProperty('App::PropertyString','Status',g)
+        o.addProperty('App::PropertyStringList','FFT3DGeometryWarnings',g);o.setEditorMode('FFT3DGeometryWarnings',1)
         o.addProperty('App::PropertyBool','CageDirect',g,'Permite la FFD directa en nuevas jaulas.').CageDirect=True
         o.addProperty('App::PropertyString','FFT3DGeometry',g).FFT3DGeometry='CurvedBRep'
         for k in ('BaseBRep','CageDimensions','CageControls','Status','Placement','FFT3DGeometry'):o.setEditorMode(k,1)
@@ -157,15 +184,23 @@ class CageProxy:
             o.addProperty('App::PropertyStringList','CageFixedElements','FreeForm Tools 3D');o.setEditorMode('CageFixedElements',1)
         if not hasattr(o,'CageFixedWidth'):
             o.addProperty('App::PropertyFloat','CageFixedWidth','FreeForm Tools 3D');o.setEditorMode('CageFixedWidth',1)
+        if not hasattr(o,'CageRigidGroups'):
+            o.addProperty('App::PropertyStringList','CageRigidGroups','FreeForm Tools 3D');o.setEditorMode('CageRigidGroups',1)
+        if not hasattr(o,'CagePreserveForm'):
+            o.addProperty('App::PropertyBool','CagePreserveForm','FreeForm Tools 3D');o.setEditorMode('CagePreserveForm',1)
     def signature(self,o):
-        return (o.BaseBRep.exportBrepToString(),tuple(o.CageDimensions),tuple(xyz(p) for p in o.CageControls),tuple(getattr(o,'CageFixedElements',())),float(getattr(o,'CageFixedWidth',0.)),bool(getattr(o,'CageDirect',False)))
+        return (o.BaseBRep.exportBrepToString(),tuple(o.CageDimensions),tuple(xyz(p) for p in o.CageControls),tuple(getattr(o,'CageFixedElements',())),float(getattr(o,'CageFixedWidth',0.)),bool(getattr(o,'CageDirect',False)),tuple(getattr(o,'CageRigidGroups',())),bool(getattr(o,'CagePreserveForm',False)))
     def set_validated(self,o,s):
         self._validated=(self.signature(o),s.copy())
     def execute(self,o):
         try:
             cached=getattr(self,'_validated',None)
             if cached is not None and cached[0]==self.signature(o):s=cached[1].copy()
-            else:s=build(o.BaseBRep,tuple(o.CageDimensions),[xyz(p) for p in o.CageControls],tuple(getattr(o,'CageFixedElements',())),float(getattr(o,'CageFixedWidth',0.)),bool(getattr(o,'CageDirect',False)));self.set_validated(o,s)
+            else:
+                prepared=PreparedCage(o.BaseBRep,bool(getattr(o,'CageDirect',False)))
+                s=prepared.build(tuple(o.CageDimensions),[xyz(p) for p in o.CageControls],tuple(getattr(o,'CageFixedElements',())),float(getattr(o,'CageFixedWidth',0.)),tuple(getattr(o,'CageRigidGroups',())),bool(getattr(o,'CagePreserveForm',False)))
+                if not hasattr(o,'FFT3DGeometryWarnings'):o.addProperty('App::PropertyStringList','FFT3DGeometryWarnings','FreeForm Tools 3D');o.setEditorMode('FFT3DGeometryWarnings',1)
+                o.FFT3DGeometryWarnings=prepared.warnings;self.set_validated(o,s)
             o.Shape=s;o.Status='OK'
         except Exception as exc:o.Status=str(exc);raise
     def dumps(self):return None

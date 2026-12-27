@@ -118,8 +118,8 @@ def solve(points,rings,selected,delta,scope='all',locked=(),merge_pair=None):
 def build(model,target):
     cad=model.cad;target=np.asarray(target,float)
     if np.max(np.linalg.norm(target-model.points,axis=1))<1e-10:return model.source,{'error':0.,'samples':0,'tolerance':model.tol}
-    error=cad.bop_error(model.source)
-    if error:raise ValueError('El original no supera BOP: '+str(error))
+    from freeform_tools_organic_policy import operation_bop
+    source_warnings=operation_bop(cad,model.source)
     curves=[cad.make_line(target[i],target[j]) for i,j in model.ends];faces=[]
     for number,f in enumerate(model.faces,1):
         from freeform_tools_general_edit_core import _index
@@ -128,4 +128,4 @@ def build(model,target):
         except Exception as exc:raise ValueError('Face%d: no se pudo reconstruir el contorno plano: %s'%(number,exc)) from exc
     result=cad.sew(faces);model.validate_assembled(result,target)
     if not all(cad.planar(f) for f in cad.faces(result)):raise ValueError('No se han conservado las superficies planas.')
-    return result,{'error':0.,'samples':0,'tolerance':model.tol,'planarity':True}
+    return result,{'warnings':getattr(model,'_assembly_warnings',[]),'source_warnings':source_warnings,'error':0.,'samples':0,'tolerance':model.tol,'planarity':True}

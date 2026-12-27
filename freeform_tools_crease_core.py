@@ -84,7 +84,17 @@ def radius_candidates(radius, end, adaptive=False, extended=False, rebalance=Fal
             yield (target if a<b else a),(target if b<a else b),factor,True
 
 
-def blend(cad, shape, names, radius, threshold=5., adaptive=False, end_radius=None, extended=False, rebalance=False):
+def validate_blend_shape(cad,shape):
+    """Use the native organic policy when supported; legacy adapters stay strict."""
+    validator=getattr(cad,'fillet_warnings',None)
+    if validator is not None:return list(validator(shape))
+    cad.basic(shape)
+    bad=cad.bop_error(shape)
+    if bad:raise ValueError('BOP validation: '+str(bad)[:1600])
+    return []
+
+
+def prepare_blend(cad, shape, names, radius, threshold=5., end_radius=None, warnings=None):
     radius=float(radius)
     end=None if end_radius is None else float(end_radius)
     if not math.isfinite(radius) or radius <= 0 or (end is not None and (not math.isfinite(end) or end<=0)):
@@ -93,23 +103,43 @@ def blend(cad, shape, names, radius, threshold=5., adaptive=False, end_radius=No
     if end is not None and (len(names)!=1 or not re.fullmatch(r'Edge[1-9][0-9]*',names[0])):
         raise ValueError('Radio variable: selecciona una sola arista abierta (no una cara completa).')
     cad.basic(shape)
-    bad=cad.bop_error(shape)
-    if bad: raise ValueError('El sólido original no supera BOP. Usa Preparar CAD (J, N).\n'+str(bad)[:1600])
+    try: notices=validate_blend_shape(cad,shape)
+    except ValueError as exc:
+        raise ValueError('El sólido original no supera BOP. '+str(exc)[:1600]) from exc
+    if warnings is not None:warnings.extend(notices)
     selected, skipped=selection(cad,shape,names,threshold)
     ids=[i for i,_ in selected]
     if end is not None:variable_edge(cad,shape,ids)
+    return radius,end,selected,skipped,ids
+
+def checked_result(cad,shape,out,warnings=None):
+    notices=validate_blend_shape(cad,out)
+    if len(cad.faces(out))<=len(cad.faces(shape)) and abs(cad.volume(out)-cad.volume(shape))<=max(1e-12,abs(cad.volume(shape))*1e-13):
+        raise ValueError('El resultado no presenta un cambio geométrico comprobable.')
+    if warnings is not None:warnings.extend(notices)
+    return out
+
+
+def checked_blend(cad,shape,ids,r,r2,warnings=None):
+    out=cad.fillet(shape,ids,r) if r2 is None else cad.fillet_variable(shape,ids[0],r,r2)
+    return checked_result(cad,shape,out,warnings)
+
+
+def blend_info(cad,shape,out,radius,end,r,r2,factor,rebalanced,selected,skipped,attempts,warnings=None,source_warnings=None):
+    return dict(warnings=list(warnings or []),source_warnings=list(source_warnings or []),requested_radius=radius,radius=r,requested_end_radius=end,end_radius=r2,factor=factor,rebalanced=rebalanced,selected=[i for i,_ in selected],skipped=skipped,angles=[a for _,a in selected],attempts=attempts,faces_before=len(cad.faces(shape)),faces_after=len(cad.faces(out)),volume_before=cad.volume(shape),volume_after=cad.volume(out))
+
+
+def blend(cad, shape, names, radius, threshold=5., adaptive=False, end_radius=None, extended=False, rebalance=False):
+    source_warnings=[]
+    radius,end,selected,skipped,ids=prepare_blend(cad,shape,names,radius,threshold,end_radius,source_warnings)
     failures=[]
     for r,r2,factor,rebalanced in radius_candidates(radius,end,adaptive,extended,rebalance):
         try:
-            out=cad.fillet(shape,ids,r) if r2 is None else cad.fillet_variable(shape,ids[0],r,r2)
-            cad.basic(out)
-            bad=cad.bop_error(out)
-            if bad: raise ValueError('BOP: '+str(bad)[:500])
-            if len(cad.faces(out))<=len(cad.faces(shape)) and abs(cad.volume(out)-cad.volume(shape))<=max(1e-12,abs(cad.volume(shape))*1e-13):
-                raise ValueError('El resultado no presenta un cambio geométrico comprobable.')
-            return out,dict(requested_radius=radius,radius=r,requested_end_radius=end,end_radius=r2,factor=factor,rebalanced=rebalanced,selected=ids,skipped=skipped,angles=[a for _,a in selected],attempts=len(failures)+1,faces_before=len(cad.faces(shape)),faces_after=len(cad.faces(out)),volume_before=cad.volume(shape),volume_after=cad.volume(out))
+            warnings=[]
+            out=checked_blend(cad,shape,ids,r,r2,warnings)
+            return out,blend_info(cad,shape,out,radius,end,r,r2,factor,rebalanced,selected,skipped,len(failures)+1,warnings,source_warnings)
         except Exception as exc: failures.append(('%.6g mm'%r if r2 is None else '%.6g → %.6g mm'%(r,r2))+': '+str(exc)[:300])
     hint=''
     if end is not None and min(radius,end)<.01*max(radius,end):
-        hint=' Los radios son muy desiguales: un extremo casi nulo puede generar microaristas. Prueba aumentar el menor'+(' o reajustar manualmente ambos.' if rebalance else ' o activa Reajustar extremo menor (puede aumentarlo).')
+        hint=' Los radios son muy desiguales: un extremo casi nulo puede generar microaristas. Prueba aumentar el menor'+(' o reajustar manualmente ambos.' if rebalance else ' o activa Permitir aumentar el radio menor en Opciones avanzadas.')
     raise ValueError('No se pudo redondear las crestas con un resultado BOP válido. Reduce los radios o selecciona menos aristas. Se conserva el original.'+hint+'\n'+'\n'.join(failures))

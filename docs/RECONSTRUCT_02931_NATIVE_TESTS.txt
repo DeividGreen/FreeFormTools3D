@@ -1,0 +1,15 @@
+FreeCAD ['1', '0', '0'] OCCT 7.8.1
+Old UV correspondence rejects uneven speed
+unequal UV speeds 10 -> 9 selected 2 -> 1 error 0.006708082 volume 0.020990091 s 1.563 steps [{'method': 'Ajuste B-spline', 'before': 10, 'after': 9, 'strategy': 'orgánica: ajuste cúbico compacto / longitud de arco 2×1', 'crest_limit': 10.0, 'tangent_limit': 3.0, 'rim_limit': 0.05}]
+angled fixture 8.0 7 [2, 3]
+creased planes 8 deg 7 -> 6 selected 2 -> 1 error 0.040514535 volume 0.381740995 s 1.542 steps [{'method': 'Ajuste B-spline', 'before': 7, 'after': 6, 'strategy': 'orgánica: ajuste cúbico compacto / longitud de arco 2×1', 'crest_limit': 15.0, 'tangent_limit': 5.0, 'rim_limit': 0.15, 'analytic_replaced': {'Plane': 2}}]
+angled fixture 14.0 7 [2, 3]
+creased planes 14 deg 7 -> 6 selected 2 -> 1 error 0.045906822 volume 0.143040412 s 5.373 steps [{'method': 'Ajuste B-spline', 'before': 7, 'after': 6, 'strategy': 'orgánica: ajuste cúbico compacto / longitud de arco 2×1', 'crest_limit': 15.0, 'tangent_limit': 5.0, 'rim_limit': 0.15, 'analytic_replaced': {'Plane': 2}}, {'method': 'Reducción de polos', 'before': 6, 'after': 6}]
+trimmed fixture [5, 6]
+nonrectangular triangular regions 7 -> 6 selected 2 -> 1 error 0.015297201 volume 0.029334026 s 0.898 steps [{'method': 'Ajuste B-spline', 'before': 7, 'after': 6, 'strategy': 'Carta física recortada', 'crest_limit': 15.0, 'tangent_limit': 5.0, 'rim_limit': 0.15, 'analytic_replaced': {'Plane': 2}}]
+mixed plane and cylinder 7 -> 6 selected 2 -> 1 error 0.004703331 volume 0.00021254 s 1.249 steps [{'method': 'Ajuste B-spline', 'before': 7, 'after': 6, 'strategy': 'orgánica: ajuste cúbico compacto / longitud de arco 2×1', 'crest_limit': 15.0, 'tangent_limit': 5.0, 'rim_limit': 0.15, 'analytic_replaced': {'Cylinder': 1, 'Plane': 1}}]
+Candidate 2 0.051893466322007295 0.0005477873613839307
+Ring PASS 20 -> 13 {'error_forward': 0.05185541962830096, 'error_backward': 0.051281857611728494, 'volume_delta': 1.7053025658242404e-13, 'volume_reference': 42.060855911405326, 'topological_tolerance': 0.0005751767294543076, 'warnings': []}
+ring automatic 20 -> 13 selected 8 -> 1 error 0.052262894 volume 0.0 s 5.495 steps [{'method': 'Dominio común', 'before': 20, 'after': 16}, {'method': 'Ajuste B-spline', 'before': 16, 'after': 13, 'strategy': 'Carta física recortada', 'crest_limit': 15.0, 'tangent_limit': 5.0, 'rim_limit': 0.15, 'analytic_replaced': {'Plane': 4}}]
+Large region options, 5 mm policy: PASS
+ALL 02931 NATIVE TESTS PASSED

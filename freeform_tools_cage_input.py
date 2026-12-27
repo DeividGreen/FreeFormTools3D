@@ -5,7 +5,7 @@ from freeform_tools_paint_input import is_viewport, physical_left
 
 class BoxInput(QtCore.QObject):
     def __init__(self,panel):
-        super().__init__();self.panel=panel;self.app=QtWidgets.QApplication.instance();self.last=None;self.owned=False
+        super().__init__();self.panel=panel;self.app=QtWidgets.QApplication.instance();self.last=None;self.owned=False;self.protection_button=None
         self.timer=QtCore.QTimer(self);self.timer.setInterval(25);self.timer.timeout.connect(self.poll)
         if self.app:self.app.installEventFilter(self)
     def release(self):
@@ -35,8 +35,19 @@ class BoxInput(QtCore.QObject):
         except Exception as exc:self.release();report(exc)
     def eventFilter(self,watched,event):
         p=self.panel
-        if p is None or p.closed or not p.box_select.isChecked() or p.restrictions.pick.isChecked():return False
+        if p is None or p.closed:return False
         E=QtCore.QEvent;k=event.type();left=QtCore.Qt.LeftButton
+        if k==E.ApplicationDeactivate:self.protection_button=None
+        if self.protection_button is not None and k==E.MouseButtonRelease and event.button()==self.protection_button:
+            self.protection_button=None;return True
+        if p.restrictions.pick.isChecked():
+            if k in (E.MouseButtonPress,E.MouseButtonDblClick) and event.button() in (left,QtCore.Qt.RightButton) and self.inside(watched):
+                self.protection_button=event.button()
+                try:p.restrictions.hit(self.position(),event.button()==QtCore.Qt.RightButton)
+                except Exception as exc:report(exc)
+                return True
+            return False
+        if not p.box_select.isChecked():return False
         try:
             if k==E.ApplicationDeactivate:
                 self.release();p.box_select.setChecked(False);return False

@@ -25,7 +25,7 @@ class PaintPanel:
         note=QtWidgets.QLabel(_fftr('Selecciona sobre '+obj.Label+' manteniendo pulsado el botón izquierdo. Suelta para detener el pincel o aplicar el marco. Puedes encadenar tantos gestos como quieras. Aceptar deja la selección de FreeCAD lista para cualquier herramienta.'));note.setWordWrap(True);layout.addWidget(note)
         self.form.setToolTip(_fftr((self.form.toolTip()+"\n\n"+note.text()).strip()));note.hide()
         row=QtWidgets.QFormLayout();layout.addLayout(row)
-        self.kind=QtWidgets.QComboBox();self.kind.addItems(_fflist(['Solo vértices','Solo aristas','Solo caras']));row.addRow(_fftr('Elementos'),self.kind)
+        self.kind=QtWidgets.QComboBox();self.kind.addItems([_fftr(label)+' (⇧'+key+')' for label,key in zip(('Solo vértices','Solo aristas','Solo caras'),('V','E','F'))]);self.kind.setToolTip(_fftr('Atajos con el visor activo: Shift+V, Shift+E, Shift+F. Cambiar de tipo vacía la selección anterior.'));row.addRow(_fftr('Elementos'),self.kind)
         self.method=QtWidgets.QComboBox();self.method.addItems(_fflist(['Pincel (mantener pulsado)','Marco rectangular']));self.method.setCurrentIndex(1);row.addRow(_fftr('Método'),self.method)
         self.operation=QtWidgets.QComboBox();self.operation.addItems(_fflist(['Añadir a selección','Quitar de selección','Reemplazar si hay aciertos']));row.addRow(_fftr('Operación'),self.operation)
         self.box_rule=QtWidgets.QComboBox();self.box_rule.addItems(_fflist(['Intersectar (parcial)','Contener completamente']));row.addRow(_fftr('Criterio del marco'),self.box_rule)
@@ -46,6 +46,8 @@ class PaintPanel:
         for event,cb in ((coin.SoMouseButtonEvent,self.mouse),(coin.SoLocation2Event,self.motion)):
             kind=event.getClassTypeId();self.callbacks.append((kind,self.view.addEventCallbackPivy(kind,cb)))
         install_input(self)
+        from freeform_tools_panel_keys import install as install_keys
+        install_keys(self,'selection')
         self.redraw()
     def status_update(self): self.status.setText(_fftr('%d elementos seleccionados. Mantén pulsado el botón izquierdo; suelta para finalizar el gesto. Aceptar conserva la selección.'%len(self.selected)))
     def ensure_unchanged(self):
@@ -306,6 +308,8 @@ class PaintPanel:
             except Exception:pass
     def cleanup(self):
         self.closed=True
+        from freeform_tools_panel_keys import uninstall as uninstall_keys
+        uninstall_keys(self)
         uninstall_input(self)
         for k,t in self.callbacks:
             try:self.view.removeEventCallbackPivy(k,t)
@@ -344,7 +348,7 @@ class PaintCommand:
             if hasattr(Gui.Control,'activeDialog') and Gui.Control.activeDialog():raise ValueError('Cierra primero el panel de tareas activo.')
             sels=Gui.Selection.getSelectionEx()
             if not sels or any(s.Object!=sels[0].Object for s in sels) or not hasattr(sels[0].Object,'Shape'):raise ValueError('Selecciona primero un solo objeto en el árbol o en la vista 3D.')
-            panel=PaintPanel(sels[0].Object,[n for s in sels for n in s.SubElementNames]);common.SESSION=panel;Gui.Control.showDialog(panel);panel.activate()
+            panel=PaintPanel(sels[0].Object,[n for s in sels for n in s.SubElementNames]);common.SESSION=panel;from freeform_tools_ui_help import compact_panel;compact_panel(panel);Gui.Control.showDialog(panel);panel.activate()
         except Exception as exc:
             if panel is not None:
                 panel.cleanup()

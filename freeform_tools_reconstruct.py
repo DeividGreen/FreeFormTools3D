@@ -1,5 +1,6 @@
 """Task panel for selected face reconstruction."""
-from freeform_tools_i18n import text as _fftr, texts as _fflist, add_choices as _ffchoices, choice as _ffchoice
+from freeform_tools_build import DEVELOPMENT
+from freeform_tools_i18n import text as _fftr
 import os
 import FreeCAD as App
 import FreeCADGui as Gui
@@ -9,7 +10,9 @@ import freeform_tools_commands as common
 from freeform_tools_commands import QtWidgets,MovePanel,message,report
 from freeform_tools_cap_panel import LocalPanel
 from freeform_tools_curved_local import CAD as EditCAD
-from freeform_tools_reconstruct_core import reconstruct,selected
+from freeform_tools_reconstruct_auto import automatic, basic, selection, DEFAULT_TOLERANCE
+from freeform_tools_profile_object import root_coordinates
+from freeform_tools_inset_object import save_result
 
 class CAD(EditCAD):
     def orientation_sign(self,f):
@@ -23,7 +26,7 @@ class CAD(EditCAD):
         return float(s.getTolerance(1))
     def boundary_matches(self,a,b,tol):
         for f,g in ((a,b),(b,a)):
-            w=Part.makeCompound(g.Edges)
+            w=Part.Compound(g.Edges)
             for edge in f.Edges:
                 for pt in edge.discretize(Number=17):
                     if Part.Vertex(pt).distToShape(w)[0]>tol:return False
@@ -66,7 +69,7 @@ class CAD(EditCAD):
         return face
     def deviation_boundary(self,s):
         # Distance to a solid can report zero for interior points. Use only its faces.
-        return Part.makeCompound(list(s.Faces))
+        return Part.Compound(list(s.Faces))
     def deviation_distance(self,target,p):
         return Part.Vertex(App.Vector(*p)).distToShape(target)[0]
     def deviation_uv(self,f,p):return f.Surface.parameter(App.Vector(*p))
@@ -77,195 +80,208 @@ class CAD(EditCAD):
         op.setSafeInputMode(True);op.setLinearTolerance(1e-7);op.setAngularTolerance(1e-7)
         op.keepShapes(keep);op.build();return op.shape()
 
+    def unify_selected(self,s,keep,linear,angular):
+        op=Part.ShapeUpgrade.UnifySameDomain(s,False,True,False)
+        op.setSafeInputMode(True);op.setLinearTolerance(linear);op.setAngularTolerance(angular)
+        op.keepShapes(keep);op.build();return op.shape()
+
+def checked_reconstruct_shape(o):
+    """Same solid/placement contract as the local editors, without their
+    unrelated 500-face/vertex cap. Only this command uses this adapter."""
+    root_coordinates(o)
+    s=o.Shape
+    if s.ShapeType!='Solid':
+        if s.ShapeType not in ('Compound','CompSolid') or len(s.Solids)!=1:
+            raise ValueError('Selecciona un único sólido BRep.')
+        solid=s.Solids[0]
+        for attr in ('Faces','Edges','Vertexes'):
+            a,b=getattr(s,attr),getattr(solid,attr)
+            if len(a)!=len(b) or any(not x.isSame(y) for x,y in zip(a,b)):
+                raise ValueError('El contenedor incluye elementos adicionales o su numeración no coincide.')
+        s=solid
+    basic(s.copy())
+    return s
+
+
 class ReconstructPanel(LocalPanel):
     suffix=' — Caras unificadas'
     def __init__(self,o,names):
-        layout=self.setup(o,tuple(names),'Reconstrucción y unificación de caras',
-            'Unificación exacta, reconstrucción B-spline, orgánica o simplificación matemática. Consulta GUIA_RAPIDA.md para requisitos y tolerancias. BOP obligatorio.')
-        self.names=tuple(names);self.cad=CAD();self.selection=selected(self.cad,self.source,self.names,allow_single=True,allow_disconnected=True)
-        row=QtWidgets.QFormLayout();self.mode=QtWidgets.QComboBox();self.mode.addItems(_fflist(['Unificación exacta','Reconstrucción B-spline (pareja o retícula)','Reconstrucción orgánica (experimental)','Simplificación matemática (1–12 caras)']));row.addRow(_fftr('Modo'),self.mode);self.mode.setToolTip(_fftr('Exacta: misma superficie. B-spline: pareja o retícula UV. Orgánica: aproximación con tolerancias. Simplificación: reduce polos y nudos sin cambiar topología.'))
-        self.tol=MovePanel.spin(.000001,.1,.001,' mm',6,.001);row.addRow(_fftr('Error interior máximo muestreado'),self.tol)
-        self.allow_crease=QtWidgets.QCheckBox(_fftr('Permitir suavizar crestas leves (experimental)'));row.addRow(_fftr(self.allow_crease))
-        self.crest_limit=MovePanel.spin(1.,5.,3.,' °',2,.5);row.addRow(_fftr('Ángulo interno máximo autorizado'),self.crest_limit)
-        self.org_tol=MovePanel.spin(.000001,.1,.02,' mm',6,.005);row.addRow(_fftr('Desviación interior orgánica'),self.org_tol)
-        self.vol=MovePanel.spin(.01,5.,.5,' %',2,.1);row.addRow(_fftr('Variación máxima de volumen total'),self.vol)
-        self.rim=MovePanel.spin(.00000004,.000002,.000001,' mm',8,.0000001);row.addRow(_fftr('Margen geométrico del perímetro CAD'),self.rim)
-        self.adaptive=QtWidgets.QCheckBox(_fftr('Margen adaptativo hasta 0,000002 mm'));self.adaptive.setChecked(True);row.addRow(_fftr(self.adaptive))
-        self.adapt_neighbors=QtWidgets.QCheckBox(_fftr('Adaptar una banda vecina (experimental)'));row.addRow(_fftr(self.adapt_neighbors))
-        self.adapt_neighbors.setToolTip(_fftr('Autoriza modificar hasta cuatro caras vecinas UV compatibles, sin unificarlas. El límite de desviación interior también se aplica a ellas. Si falla, se intenta sin adaptación.'))
-        self.org_tol.setToolTip(_fftr('Error máximo muestreado respecto a la parametrización original; no es una cota certificada.'))
-        self.rim.setToolTip(_fftr('Margen nanométrico explícito para el ajuste y cosido. 0,00000004 mm conserva el margen de precisión. BOP y envolvente cerrada obligatorios; no se fuerza tolerancia en las aristas.'))
-        layout.addLayout(row);self.fields=[self.tol,self.crest_limit,self.org_tol,self.vol,self.rim];self.finish(layout)
-        export=QtWidgets.QPushButton(_fftr('Exportar caso de diagnóstico (BRep + selección)'));export.clicked.connect(self.export_case);layout.addWidget(export)
-        # Read-only map, calculated only on demand after a validated preview.
-        self.map_data=None;self.map_layer=None;self.map_visible=False
-        map_box=QtWidgets.QGroupBox(_fftr('Mapa de desviaciones (experimental)'));map_layout=QtWidgets.QVBoxLayout(map_box)
-        map_form=QtWidgets.QFormLayout();self.map_density=QtWidgets.QComboBox();self.map_density.addItems(_fflist(['Rápida (7 × 7)','Normal (11 × 11)','Detallada (19 × 19)']));self.map_density.setCurrentIndex(1);map_form.addRow(_fftr('Muestreo por cara'),self.map_density)
-        self.map_scale=QtWidgets.QComboBox();self.map_scale.addItems(_fflist(['Automática (máximo muestreado)','Tolerancia interior','Margen CAD']));map_form.addRow(_fftr('Escala de color'),self.map_scale);map_layout.addLayout(map_form)
-        self.map_through=QtWidgets.QCheckBox(_fftr('Mostrar puntos también a través del sólido'));map_layout.addWidget(self.map_through)
-        buttons=QtWidgets.QHBoxLayout();b=QtWidgets.QPushButton(_fftr('Calcular mapa'));b.clicked.connect(self.calculate_map);buttons.addWidget(b);b=QtWidgets.QPushButton(_fftr('Ocultar mapa'));b.clicked.connect(self.hide_map);buttons.addWidget(b);map_layout.addLayout(buttons)
-        self.map_legend=QtWidgets.QLabel();self.map_legend.setWordWrap(True);map_layout.addWidget(self.map_legend)
-        self.map_status=QtWidgets.QLabel(_fftr('Primero calcula y valida la vista CAD.'));self.map_status.setWordWrap(True);map_layout.addWidget(self.map_status);layout.addWidget(map_box)
-        self.map_density.currentIndexChanged.connect(self.invalidate_map);self.map_scale.currentIndexChanged.connect(self.refresh_map);self.map_through.toggled.connect(self.refresh_map)
-        self.mode.currentIndexChanged.connect(self.change_mode);self.allow_crease.toggled.connect(self.redraw);self.adaptive.toggled.connect(self.redraw);self.adapt_neighbors.toggled.connect(self.redraw)
-        for field in self.fields:field.valueChanged.connect(self.redraw)
-        if len(self.selection[1])==1:self.mode.setCurrentIndex(3)
-        self.change_mode()
+        self.obj=o; self.doc=o.Document; self.source=checked_reconstruct_shape(o)
+        self.source_signature=self.source.exportBrepToString()
+        self.names=tuple(dict.fromkeys(names)) if names else tuple('Face%d'%(i+1) for i in range(len(self.source.Faces)))
+        from freeform_tools_cad_input_recovery import prepare_native,map_names
+        self.original_source=self.source
+        self.source,self.preparation_notes=prepare_native(self.source,preserve_other_routes=True)
+        self.names=map_names(self.original_source,self.source,self.names,multiple=True)
+        selection(self.source,self.names)
+        self.cad=CAD();self.cache=None;self.info=None
+        self.view=Gui.activeDocument().activeView();self.root=self.view.getSceneGraph();self.overlay=None;self.closed=False
+        self.original_mode=None;self.original_visibility=None
+        self.form=QtWidgets.QWidget();self.form.setWindowTitle(_fftr('Unificar caras'))
+        layout=QtWidgets.QVBoxLayout(self.form)
+        self.count=QtWidgets.QLabel(_fftr('%d caras seleccionadas de %d.'%(len(self.names),len(self.source.Faces))))
+        self.count.setWordWrap(True);layout.addWidget(self.count)
+        row=QtWidgets.QFormLayout()
+        self.tol=MovePanel.spin(.001,5.,DEFAULT_TOLERANCE,' mm',3,.01)
+        self.tol.setToolTip(_fftr('Desviación geométrica máxima muestreada. Se intenta primero la unificación sin modificar la geometría.'))
+        row.addRow(_fftr('Tolerancia geométrica'),self.tol);layout.addLayout(row)
+        self.button=QtWidgets.QPushButton(_fftr('Calcular unificación'));self.button.clicked.connect(self.check);layout.addWidget(self.button)
+        self.status=QtWidgets.QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
+        self.more=QtWidgets.QToolButton();self.more.setText(_fftr('Detalles y diagnóstico' if DEVELOPMENT else 'Detalles'));self.more.setCheckable(True)
+        layout.addWidget(self.more)
+        detail=QtWidgets.QWidget();dl=QtWidgets.QVBoxLayout(detail);dl.setContentsMargins(0,0,0,0)
+        self.detail=QtWidgets.QPlainTextEdit();self.detail.setReadOnly(True);self.detail.setMaximumHeight(180);dl.addWidget(self.detail)
+        if DEVELOPMENT:
+            b=QtWidgets.QPushButton(_fftr('Exportar diagnóstico'));b.clicked.connect(self.export_case);dl.addWidget(b)
+        layout.addWidget(detail);detail.hide();self.more.toggled.connect(detail.setVisible)
+        self.fields=[self.tol];self.tol.valueChanged.connect(self.redraw)
+        self.redraw()
+    def values(self):return ('auto',self.tol.value(),5.)
+    def restore_display(self):
+        if self.original_visibility is not None:
+            try:self.obj.ViewObject.Visibility=self.original_visibility
+            except Exception:pass
+            self.original_visibility=None
+        if self.original_mode is not None:
+            try:self.obj.ViewObject.DisplayMode=self.original_mode
+            except Exception:pass
+            self.original_mode=None
+    def redraw(self,*args):
+        self.cache=None;self.info=None;self.restore_display()
+        if self.overlay is not None:
+            self.overlay.removeAllChildren()
+            pick=coin.SoPickStyle();pick.style.setValue(coin.SoPickStyle.UNPICKABLE);self.overlay.addChild(pick)
+        self.status.setText(_fftr('Calcula la vista previa. Se conservarán las caras que no se puedan unificar.'))
+        self.detail.clear()
+    def calculate(self):
+        out,self.info=automatic(self.cad,self.source,self.names,self.tol.value())
+        return out
+    def preview(self,out):
+        if self.overlay is None:return
+        # Tessellation is exclusively for the scene preview; the result
+        # remains the native CAD BRep (no document preview object).
+        try:
+            sep=coin.SoSeparator()
+            coords=coin.SoCoordinate3()
+            points,faces=out.tessellate(max(.002,min(.05,self.tol.value()*.25)))
+            if not points or not faces:raise ValueError('No preview tessellation')
+            coords.point.setValues(0,len(points),[(p.x,p.y,p.z) for p in points]);sep.addChild(coords)
+            mat=coin.SoMaterial();mat.diffuseColor.setValue(.50,.70,.74);sep.addChild(mat)
+            hints=coin.SoShapeHints();hints.creaseAngle.setValue(.35);sep.addChild(hints)
+            idx=[x for f in faces for x in (*f,-1)]
+            node=coin.SoIndexedFaceSet();node.coordIndex.setValues(0,len(idx),idx);sep.addChild(node)
+            self.overlay.addChild(sep)
+            self.original_visibility=bool(self.obj.ViewObject.Visibility);self.obj.ViewObject.Visibility=False
+        except Exception:
+            # Fallback to the previous shaded-source / result-edge overlay.
+            try:self.original_mode=self.obj.ViewObject.DisplayMode;self.obj.ViewObject.DisplayMode='Shaded'
+            except Exception:pass
+        for e in out.Edges:
+            try:self.line(self.overlay,e.discretize(Number=25),(.25,.85,.95),2)
+            except Exception:pass
+    def check(self,*args):
+        try:
+            self.tol.interpretText()
+            if self.cache is not None and self.cache[0]==self.values():return
+            self.redraw();self.button.setEnabled(False);self.status.setText(_fftr('Calculando unificación…'))
+            self.status.repaint()
+            out=self.calculate();self.cache=(self.values(),out)
+            self.preview(out)
+            i=self.info
+            lines=[_fftr('Caras del sólido: %d → %d.'%(i['before'],i['after'])),
+                   _fftr('En la selección: %d → %d.'%(i['selected'],i['selected_after'])),
+                   _fftr('Desviación máxima muestreada: %.4g mm.'%max(i['error_forward'],i['error_backward'])),
+                   _fftr('Diferencia de volumen: %.4g mm³.'%i['volume_delta'])]
+            if any(step['method']=='Ajuste B-spline' for step in i['steps']):
+                lines.append(_fftr('Se han ajustado superficies B-spline.'))
+            elif i['after']<i['before']:
+                lines.append(_fftr('Unificación por dominio común.'))
+            if i.get('analytic_replaced'):
+                lines.append(_fftr('Algunas superficies analíticas no se han podido conservar; se han sustituido por B-splines.'))
+            if i['simplified']:lines.append(_fftr('Superficies con menos polos: %d.'%i['simplified']))
+            lines.append(_fftr('Sólido válido con advertencia BOP. Requiere confirmación.') if i['warnings'] else _fftr('Sólido cerrado y válido. BOP correcto.'))
+            if i['effort_limited']:lines.append(_fftr('Límite de cálculo alcanzado; resultado parcial conservado.'))
+            lines.append(_fftr('Revisa la vista en cian y pulsa Aceptar.'))
+            self.status.setText('\n'.join(lines))
+            detail=lines+[_fftr('Reconstrucción CAD directa (sin conversión a malla).'),
+                _fftr('Original → resultado: %.6g mm; resultado → original: %.6g mm.'%(i['error_forward'],i['error_backward'])),
+                _fftr('Referencia de volumen: %.6g mm³; tolerancia topológica: %.6g mm.'%(i['volume_reference'],i['topological_tolerance'])),
+                _fftr('Tiempo: %.2f s.'%i['seconds'])]
+            detail += [str(step['method'])+': %d → %d'%(step['before'],step['after']) for step in i['steps']]
+            for step in i['steps']:
+                if step.get('strategy'):
+                    detail.append('%s | cresta %.3g° | tangencia %.3g° | perímetro %.6g mm'%(step['strategy'],step['crest_limit'],step['tangent_limit'],step['rim_limit']))
+            if i.get('analytic_replaced'):
+                detail.append(_fftr('Caras analíticas sustituidas: ')+', '.join('%s: %d'%kv for kv in sorted(i['analytic_replaced'].items())))
+            detail += i['warnings']+i['details']
+            self.detail.setPlainText('\n'.join(detail))
+        except Exception as exc:
+            self.cache=None;self.status.setText(_fftr(str(exc)));self.detail.setPlainText(str(exc));report(exc)
+        finally:self.button.setEnabled(True)
     def export_case(self,*args):
+        if not DEVELOPMENT:return
         try:
             from freeform_tools_reconstruct_diagnostic import export_case
-            for w in self.fields:w.interpretText()
-            path,_=QtWidgets.QFileDialog.getSaveFileName(self.form,'Guardar caso de reconstrucción','FFT3D_reconstruccion.zip','ZIP (*.zip)')
+            self.tol.interpretText()
+            path,_=QtWidgets.QFileDialog.getSaveFileName(self.form,_fftr('Guardar caso de reconstrucción'),'FFT3D_reconstruccion.zip','ZIP (*.zip)')
             if not path:return
             if not path.lower().endswith('.zip'):path+='.zip'
-            export_case(path,self.source,self.names,self.values(),self.status.text(),App.Version())
-            self.status.setText(_fftr('Caso guardado localmente: BRep original, caras seleccionadas, parámetros y diagnóstico. No se ha modificado el sólido.'))
+            export_case(path,self.source,self.names,self.values(),self.detail.toPlainText() or self.status.text(),App.Version())
         except Exception as exc:message(exc);report(exc)
-    def values(self):
-        mode=self.mode.currentIndex();crest=self.crest_limit.value() if self.allow_crease.isChecked() and mode in (1,2) else 1.
-        if mode==2:return ('organic',self.org_tol.value(),crest,self.vol.value(),self.rim.value(),self.adaptive.isChecked(),self.adapt_neighbors.isChecked())
-        if mode==3:return ('simplify',self.org_tol.value(),crest,self.vol.value(),self.rim.value())
-        return ('fit' if mode else 'exact',self.tol.value(),crest)
-    def change_mode(self,*args):
-        # Organic mode permits mild creases by default; the precision mode
-        # retains its previous default and the user may override either.
-        mode=self.mode.currentIndex()
-        if not hasattr(self,'_last_mode'):self._last_mode=0;self._crease_by_mode={1:False,2:True}
-        if self._last_mode in (1,2):self._crease_by_mode[self._last_mode]=self.allow_crease.isChecked()
-        if mode in (1,2):
-            prev=self.allow_crease.blockSignals(True);self.allow_crease.setChecked(self._crease_by_mode[mode]);self.allow_crease.blockSignals(prev)
-        self._last_mode=mode;self.redraw()
-    def redraw(self,*args):
-        self.cache=None;self.invalidate_map();mode=self.mode.currentIndex();fit=mode in (1,2);organic=mode in (2,3)
-        self.tol.setEnabled(mode==1);self.allow_crease.setEnabled(fit);self.crest_limit.setEnabled(fit and self.allow_crease.isChecked())
-        for w in (self.org_tol,self.vol,self.rim):w.setEnabled(organic)
-        self.adaptive.setEnabled(mode==2);self.adapt_neighbors.setEnabled(mode==2)
-        if self.closed or self.overlay is None:return
-        self.overlay.removeAllChildren();pick=coin.SoPickStyle();pick.style.setValue(coin.SoPickStyle.UNPICKABLE);self.overlay.addChild(pick)
-        layer=coin.SoAnnotation();self.overlay.addChild(layer)
-        fs,ids,edges,internal=self.selection
-        for i in ids:
-            for e in self.cad.face_edges(fs[i]):self.line(layer,e.discretize(Number=33),(1.,.62,.12),2)
-        if mode==3:
-            self.status.setText(_fftr('Simplificación: %d caras seleccionadas. Calcula y valida.'%len(ids)));self.status.setToolTip(_fftr('De 1 a 12 caras B-spline rectangulares UV; las incompatibles se omiten en modo múltiple. Conserva topología, perímetro y BOP.'));return
-        self.status.setText(_fftr('%d caras · %d aristas internas. Calcula y valida.'%(len(ids),len(internal))));self.status.setToolTip(_fftr('Orgánica: retículas o regiones sin agujeros con soporte compatible. Intenta simplificar primero; máximo angular de ajuste 1°.' if organic else ''))
-    def remove_map_layer(self):
-        if self.map_layer is not None and self.overlay is not None:
-            try:self.overlay.removeChild(self.map_layer)
-            except Exception:pass
-        self.map_layer=None
-    def invalidate_map(self,*args):
-        self.remove_map_layer();self.map_data=None;self.map_visible=False
-        self.map_legend.clear();self.map_status.setText(_fftr('Mapa pendiente. Calcula la vista CAD y después el mapa.'))
-    def hide_map(self,*args):
-        self.remove_map_layer();self.map_visible=False;self.map_status.setText(_fftr('Mapa oculto. Calcular mapa recupera las muestras si siguen vigentes.'))
-    def calculate_map(self,*args):
-        try:
-            for w in self.fields:w.interpretText()
-            if self.closed or self.overlay is None:return
-            if self.cache is None or self.cache[0]!=self.values():
-                self.map_status.setText(_fftr('Primero calcula y valida la vista CAD con los parámetros actuales.'));return
-            if self.map_data is None:
-                from freeform_tools_deviation import measure,face_names
-                from time import perf_counter
-                start=perf_counter();names=face_names(self.names,self.info)
-                samples,stats=measure(self.cad,self.source,self.cache[1],names,(7,11,19)[self.map_density.currentIndex()])
-                self.map_data=(samples,stats,perf_counter()-start)
-            self.map_visible=True;self.refresh_map()
-        except Exception as exc:
-            self.remove_map_layer();self.map_status.setText(_fftr('No se pudo calcular el mapa: '+str(exc)));report(exc)
-    def refresh_map(self,*args):
-        if self.closed or self.overlay is None or self.map_data is None or not self.map_visible:return
-        from freeform_tools_deviation import COLORS,LIMITS,band
-        self.remove_map_layer();samples,stats,seconds=self.map_data
-        mode=self.mode.currentIndex();choice=self.map_scale.currentIndex()
-        scale=max(stats['maximum'],1e-9) if choice==0 else ((self.org_tol.value() if mode in (2,3) else self.tol.value() if mode==1 else 1e-7) if choice==1 else self.info.get('rim_limit',self.rim.value() if mode in (2,3) else 4e-8 if mode==1 else 1e-7))
-        try:
-            layer=coin.SoSeparator();light=coin.SoLightModel();light.model.setValue(coin.SoLightModel.BASE_COLOR);layer.addChild(light)
-            parent=layer
-            if self.map_through.isChecked():parent=coin.SoAnnotation();layer.addChild(parent)
-            # A tiny DISPLAY-only offset reduces depth fighting with the original.
-            offset=max(1e-9,self.source.BoundBox.DiagonalLength*.001)
-            groups=[[] for _ in COLORS]
-            for s in samples:
-                groups[band(s.distance,scale)].append(tuple(p+offset*n for p,n in zip(s.point,s.normal)))
-            for color,points in zip(COLORS,groups):
-                if not points:continue
-                sep=coin.SoSeparator();self.color(sep,color);style=coin.SoDrawStyle();style.pointSize.setValue(5.);sep.addChild(style)
-                coords=coin.SoCoordinate3();coords.point.setValues(0,len(points),points);sep.addChild(coords);dots=coin.SoPointSet();dots.numPoints.setValue(len(points));sep.addChild(dots);parent.addChild(sep)
-            self.overlay.addChild(layer);self.map_layer=layer
-            bounds=[0.]+[scale*x for x in LIMITS];parts=[]
-            for j,color in enumerate(COLORS):
-                rgb='#%02x%02x%02x'%tuple(round(255*x) for x in color);txt=('%.3g–%.3g'%(bounds[j],bounds[j+1])) if j<5 else ('&gt; %.3g'%scale)
-                parts.append('<span style="color:%s">■</span> %s'%(rgb,txt))
-            self.map_legend.setText(_fftr('Distancia en mm: '+' | '.join(parts)))
-            self.map_status.setText(_fftr('%d puntos en %d caras originales (incluye banda adaptada si existe). Máx. %.6g mm; media %.6g mm; RMS %.6g mm. %.2f s. %d distancias refinadas por búsqueda local. Estimación de distancia a la envolvente resultante, no error certificado ni simétrico. Colores sobre el original; desplazamiento visual de los puntos sin cambio CAD.'%(stats['count'],stats['faces'],stats['maximum'],stats['mean'],stats['rms'],seconds,stats['refined'])))
-        except Exception as exc:
-            self.remove_map_layer();self.map_status.setText(_fftr('No se pudo representar el mapa: '+str(exc)));report(exc)
-    def calculate(self):
-        self.cad.sewing_method=None
-        if self.mode.currentIndex()==3:
-            from freeform_tools_simplify_core import simplify,simplify_many
-            _,tol,_,vol,rim=self.values();fn=simplify if len(self.names)==1 else simplify_many
-            out,self.info=fn(self.cad,self.source,self.names,tol,vol,rim);return out
-        out,self.info=reconstruct(self.cad,self.source,self.names,*self.values());return out
-    def check(self):
-        try:
-            for w in self.fields:w.interpretText()
-            if self.cache is not None and self.cache[0]==self.values():
-                return
-            self.redraw();out=self.calculate();self.cache=(self.values(),out)
-            for e in out.Edges:self.line(self.overlay,e.discretize(Number=41),(.25,.85,.95),2)
-            i=self.info
-            if self.mode.currentIndex()==3:
-                if i.get('batch'):
-                    a,b=i['before_total'],i['after_total'];text='BOP correcto; %d caras conservadas. Simplificadas %d/%d; polos de las caras modificadas %d → %d (−%.2f %%). Interior máximo %.6g mm; perímetro %.6g mm; volumen %.6g %%; %.2f s.'%(i['faces'],i['changed'],i['requested'],a,b,100*(1-b/a),i['error'],i['rim'],i['volume_percent'],i['seconds'])
-                    for name,d in i['details'].items():text+='\n%s: %d → %d polos.'%(name,d['before'][0]*d['before'][1],d['after'][0]*d['after'][1])
-                    for name,reason in i['skipped'].items():text+='\n%s conservada: %s'%(name,reason)
-                    self.status.setText(_fftr(text));return
-                a,b=i['before'],i['after'];da,db=i['degree_before'],i['degree_after'];reduction=100*(1-b[0]*b[1]/(a[0]*a[1]))
-                self.status.setText(_fftr('BOP correcto; %d caras conservadas. Polos %d × %d → %d × %d (−%.2f %%); grados %d/%d → %d/%d. Interior %.6g mm; perímetro %.6g mm; tangencia %.6g°; volumen %.6g %%; %d muestras; %.2f s. %s. Nudos U/V %d/%d → %d/%d.'%(i['faces'],*a,*b,reduction,*da,*db,i['error'],i['rim'],i['angle'],i['volume_percent'],i['samples'],i['seconds'],i['method'],*i['knots_before'],*i['knots_after'])));return
-            text='BOP correcto; caras %d → %d; volumen ordinario del núcleo %.8g → %.8g mm³.'%(i['before'],i['after'],i['volume_before'],i['volume_after'])
-            text+=(' Equivalencia booleana y volumen común comprobados.' if i['mode']=='exact' else ' Error interior %.6g mm; perímetro %.6g mm; desviación tangencial %.6g°; resolución de hasta %d polos por dirección.'%(i['error'],i['rim'],i['perimeter_angle'],i['samples']))
-            if i['mode'] in ('fit','organic'):text+=' Cresta original %.6g°; transición interna %.6g°; %d muestras originales reutilizadas.'%(i['crease_before'],i['crease_after'],i['sample_hits'])
-            v=i.get('volume_check')
-            if v and v['method']!='núcleo CAD':text+='\nVolumen ordinario: diferencia aparente %.6g mm³. Integración local por nudos: diferencia %.6g mm³ (incertidumbre estimada %.3g; límite %.6g).'%(v['raw_delta'],v['delta'],v['uncertainty'],v['limit'])
-            if i.get('organic'):
-                delta=v['delta'] if v else abs(i['volume_before']-i['volume_after'])
-                text+='\nOrgánica: variación estimada de volumen %.6g %% (máximo %.6g %%); margen de perímetro %.8g mm; tolerancia topológica máxima %.8g mm.'%(100*delta/abs(i['volume_before']),i['volume_percent'],i['rim_limit'],i['topological_tolerance'])
-                if 'control_poles' in i and i['control_poles'] is not None:text+=' Polos del parche: %d × %d.'%tuple(i['control_poles'])
-            if i.get('organic'):
-                text+='\nMárgenes intentados: '+', '.join('%.8g mm'%x for x in i.get('rim_attempts',[]))+'.'
-                ad=i.get('adaptation')
-                if ad:
-                    text+=' Banda vecina adaptada: %d caras; desplazamiento muestreado de la unión %.6g mm.'%(len(ad['details']),ad['join'])
-                    for name,d in ad['details'].items():text+='\n%s: desviación %.6g mm; ángulo %.6g°.'%(name,d['error'],d['angle'])
-                elif i.get('adaptation_note'):text+='\nSin adaptación; alternativa convencional válida. Motivo: '+i['adaptation_note']
-            if getattr(self.cad,'sewing_method',None):text+=' Cosido: '+self.cad.sewing_method+'.'
-            t=i['times'];text+='\nTiempo %.2f s (BOP original %.2f; selección %.2f; construcción/cosido %.2f; comprobaciones %.2f; BOP final %.2f).'%(t['total'],t['source'],t['selection'],t['build'],t['geometry'],t['bop'])
-            self.status.setText(_fftr(text+' Método: '+i['method']+'. Cian: resultado CAD.'))
-        except Exception as exc:self.status.setText(_fftr(str(exc)));message(exc);report(exc)
     def accept(self):
-        for w in self.fields:w.interpretText()
-        if self.cache is None or self.cache[0]!=self.values():self.check();return False
-        self.suffix=' — Superficie simplificada' if self.mode.currentIndex()==3 else ' — Caras unificadas'
-        return super().accept()
+        try:
+            self.tol.interpretText()
+            if self.cache is None or self.cache[0]!=self.values():
+                self.check();return False
+            o=self.doc.getObject(self.obj.Name)
+            if o is None or App.ActiveDocument!=self.doc:raise ValueError('El documento original ya no está activo.')
+            now=checked_reconstruct_shape(o)
+            if now.exportBrepToString()!=self.source_signature and not now.isEqual(self.original_source):
+                raise ValueError('El sólido original cambió durante la edición.')
+            if self.info['warnings']:
+                msg=_fftr('El sólido es cerrado y válido, pero presenta avisos BOP clasificados. Las operaciones CAD posteriores pueden fallar. ¿Guardar de todas formas una copia independiente?')+'\n\n'+'\n'.join(self.info['warnings'][:8])
+                if QtWidgets.QMessageBox.question(self.form,_fftr('Advertencia BOP'),msg,QtWidgets.QMessageBox.Yes|QtWidgets.QMessageBox.No,QtWidgets.QMessageBox.No)!=QtWidgets.QMessageBox.Yes:return False
+            self.restore_display()
+            self.doc.openTransaction('FreeForm Tools 3D: unificar caras')
+            try:
+                out=save_result(self.doc,o,self.cache[1],self.suffix)
+                self.tag_result(out,self.cache[1])
+                from freeform_tools_organic_policy import store_warnings
+                store_warnings(out,self.preparation_notes,merge=True)
+                self.doc.commitTransaction()
+            except Exception:self.doc.abortTransaction();self.doc.recompute();raise
+            Gui.Selection.clearSelection();self.cleanup();Gui.Control.closeDialog();return True
+        except Exception as exc:message(exc);report(exc);return False
+    def cleanup(self):
+        self.restore_display();super().cleanup()
     def tag_result(self,out,s):
+        i=self.info;group='FreeForm Tools 3D'
+        for kind,name,value in (
+            ('String','FFT3DUnificationStatus','BOP advisory' if i['warnings'] else 'BOP checked'),
+            ('Length','FFT3DUnificationTolerance',i['tolerance']),
+            ('Length','FFT3DUnificationDeviation',max(i['error_forward'],i['error_backward'])),
+            ('Float','FFT3DUnificationVolumeDeltaMM3',i['volume_delta']),
+            ('Integer','FFT3DUnificationFacesBefore',i['before']),
+            ('Integer','FFT3DUnificationFacesAfter',i['after']),
+            ('StringList','FFT3DUnificationWarnings',i['warnings']),
+            ('StringList','FFT3DAnalyticSurfacesReplaced',['%s: %d'%kv for kv in sorted(i.get('analytic_replaced',{}).items())])):
+            out.addProperty('App::Property'+kind,name,group)
+            setattr(out,name,value);out.setEditorMode(name,1)
         # Re-enable UV routing only if compatible, do not force a complex trim.
         try:
             from freeform_tools_general_edit_object import model
             model(s)
         except Exception:return
-        out.addProperty('App::PropertyBool','FFT3DUVEditable','FreeForm Tools 3D').FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
+        out.addProperty('App::PropertyBool','FFT3DUVEditable',group).FFT3DUVEditable=True;out.setEditorMode('FFT3DUVEditable',1)
 
 class ReconstructCommand:
-    def GetResources(self):return {'Accel':'J, W','Pixmap':os.path.join(common.ICONS,'reconstruct.svg'),'MenuText':_fftr('Unificar / reconstruir caras CAD'),'ToolTip':_fftr('Unifica caras contiguas, reconstruye retículas B-spline y regiones irregulares; simplifica hasta 12 superficies B-spline. J, W.')}
+    def GetResources(self):return {'Accel':'J, W','Pixmap':os.path.join(common.ICONS,'reconstruct.svg'),'MenuText':_fftr('Unificar caras CAD'),'ToolTip':_fftr('Unifica automáticamente caras compatibles de un sólido, con una tolerancia geométrica. J, W.')}
     def IsActive(self):return App.ActiveDocument is not None and common.SESSION is None
     def Activated(self):
         p=None
         try:
             if hasattr(Gui.Control,'activeDialog') and Gui.Control.activeDialog():raise ValueError('Cierra primero el panel de tareas activo.')
-            sel=common.selected_one();p=ReconstructPanel(sel.Object,sel.SubElementNames);common.SESSION=p;Gui.Control.showDialog(p);p.activate()
+            sel=common.selected_one();p=ReconstructPanel(sel.Object,sel.SubElementNames);common.SESSION=p;from freeform_tools_ui_help import compact_panel;compact_panel(p);Gui.Control.showDialog(p);p.activate()
         except Exception as exc:
             if p is not None:p.cleanup()
             message(exc);report(exc)

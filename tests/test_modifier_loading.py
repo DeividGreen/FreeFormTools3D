@@ -32,7 +32,7 @@ class Loading(unittest.TestCase):
     def test_missing_file_reports_location(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaisesRegex(ImportError,'Instalación incompleta') as cm:loader(Path(d))()
-            self.assertIn(str(Path(d)/(NAME+'.py')),str(cm.exception))
+            self.assertIn(str(Path(d).resolve()/(NAME+'.py')),str(cm.exception))
     def test_duplicate_module_reports_origin(self):
         with patch.dict(sys.modules,{NAME:NS(__file__='/old/freeform_tools_general_modifier.py')}):
             with self.assertRaisesRegex(ImportError,'otra versión') as cm:loader(BASE)()

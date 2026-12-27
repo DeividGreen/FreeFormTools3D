@@ -23,4 +23,4 @@ class CompactHelp(unittest.TestCase):
         call=next(n for n in ast.walk(tree) if isinstance(n,ast.Call) and getattr(n.func,'attr','')=='setup')
         self.assertLess(len(ast.literal_eval(call.args[3])),200)
     def test_active_version(self):
-        self.assertIn('0.26.24',(ROOT/'freeform_tools_workbench.py').read_text());self.assertIn('0.26.24',(ROOT/'GUIA_RAPIDA.md').read_text().splitlines()[0])
+        self.assertIn('0.29.6',(ROOT/'freeform_tools_workbench.py').read_text());self.assertIn('0.29.6',(ROOT/'GUIA_RAPIDA.md').read_text().splitlines()[0])

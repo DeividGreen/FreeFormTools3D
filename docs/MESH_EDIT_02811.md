@@ -1,0 +1,13 @@
+# FreeForm Tools 3D — BETA 0.28.11
+
+## Español
+
+En Editar elementos de malla, selecciona una región con clic, marco o pincel y despliega **Calidad local / suavizado…**. Pulsa **Suavizar selección**. Intensidad inicial 35 %, tres ciclos de relajación alternante con desplazamientos acotados. La edición proporcional extiende la influencia si está activada; sin ella solo cambia la selección. Proteger aristas marcadas (por defecto) fija los vértices de aristas con ángulo mayor de 45°. Desactivar esta protección puede borrar detalles. No es un pincel de escultura ni un cambio de sombreado. Ctrl+Z deshace cada aplicación. Se valida antes de incorporar el resultado al historial.
+
+**Suavizar automáticamente transiciones intensas** (opcional, desactivado inicialmente): requiere edición proporcional. Activar antes de iniciar la transformación. Regulariza los desplazamientos de los vecinos parcialmente influidos cuando la diferencia relativa de desplazamiento entre extremos de una arista supera 0,35. Conserva exactamente los vértices seleccionados y los de influencia cero; respeta aristas marcadas si se protege. Cada actualización usa la referencia inicial de la operación. No modifica la topología, no garantiza el alisado de todas las irregularidades ni elimina intersecciones. La validación al aceptar sigue siendo obligatoria. No se aplica durante la transformación especular; el suavizado manual tampoco se admite en ese modo. La subdivisión automática adaptativa del editor directo queda pendiente. Los motores CAD y FFD no se modifican.
+
+## English
+
+In Edit mesh elements, select a region using click, box or brush, then expand **Local quality / smoothing…** and click **Smooth selection**. Default strength 35%, three bounded alternating relaxation cycles. Proportional editing, if enabled, extends the region. Protect sharp edges pins vertices on edges above 45 degrees by default; disabling this can erase features. This is a geometric operation, not a sculpting brush or a display setting. Ctrl+Z undoes each application. The result is checked before adding a history entry.
+
+**Automatically smooth strong transitions** is optional and off by default. Enable before a proportional transform. It regularizes partially influenced displacement vectors when the relative displacement difference across an edge exceeds 0.35, preserving selected and zero-weight vertices and optionally sharp features. Updates use the same frozen reference. No topology changes, no guarantee of removing artifacts or intersections. Final validation remains required. Automatic and manual smoothing are not supported during mirrored transforms. Automatic adaptive refinement of the direct editor remains future work. CAD and FFD engines unchanged.

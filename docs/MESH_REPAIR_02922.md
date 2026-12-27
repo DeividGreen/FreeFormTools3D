@@ -1,0 +1,9 @@
+# 0.29.22 — Iterative local mesh repair
+
+The unified Mesh Inspector & Repair panel is unchanged. For a closed, oriented, connected manifold with confirmed intersections, the repair engine may chain the existing defect-seeded planar candidates. Each local replacement must pass the previous exact local audit, remove a confirmed contact participant and preserve topology. Sampled cumulative distance is bounded against the original geometry, with the original area/volume and changed-face budgets. No intermediate mesh is published.
+
+A global intersection audit enumerates all unordered triangle pairs whose closed 3D AABBs overlap. Shapely 2.x STRtree is optional; the alternative is a NumPy 3D BVH. Both use the existing exact integer/rational triangle contact predicate. The audit reports its backend, number of pairs, completeness and confirmed contacts. Partial scans never certify absence of intersections. The iterative route is bounded (8 iterations, cooperative 180 seconds overall, 90 seconds / 4 million pairs per audit). An individual operation may finish after a cooperative deadline.
+
+A successful iterative repair must pass native topology and independent stored geometry validation. Only a native intersection-only warning can be adjudicated by an exhaustive exact global audit; if storage changes coordinate precision, audit the stored geometry again. Other native failures are not overridden. Existing single-region, conservative cleanup, hole fill and native repair candidates remain available. No BRep geometry algorithms or tolerances change.
+
+This path currently requires a clean closed topology before starting; multiple independent open boundaries, arbitrary noncoplanar retriangulation, and full global auditing of all ordinary inspection/repair paths remain future work. Sampled fidelity is not a certified Hausdorff bound. The original object is never replaced.

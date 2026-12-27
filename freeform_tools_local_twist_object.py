@@ -41,7 +41,8 @@ def build_local(points,loops,ids,angle,reach,locked=()):
     # The analytic mapping has unit Jacobian. Reject large approximation errors.
     v0=reconstruction_volume(points,reconstruction(points,loops,MODES[1]))
     if not math.isclose(s.Volume,v0,rel_tol=.002,abs_tol=1e-7): raise ValueError('La aproximación de torsión supera el 0,2 % de variación de volumen. Reduce el giro o aumenta el alcance.')
-    if s.check(True): raise ValueError('La comprobación BOP detectó errores en la torsión localizada.')
+    from freeform_tools_organic_policy import solid_bop
+    solid_bop(s)
     return s
 
 
@@ -60,7 +61,9 @@ class LocalTwistProxy:
         o.Proxy=self
     def execute(self,o):
         try:
-            p,f,ids=stored_local(o); s=build_local(p,f,ids,float(o.TwistAngle),float(o.TwistReach),json.loads(o.LockedNodes)); s.Placement=o.Placement; o.Shape=s; o.Status='OK'
+            p,f,ids=stored_local(o); s=build_local(p,f,ids,float(o.TwistAngle),float(o.TwistReach),json.loads(o.LockedNodes)); s.Placement=o.Placement;
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.Status='OK'
         except Exception as exc:
             o.Shape=Part.Shape(); o.Status=str(exc); raise
     def dumps(self): return None

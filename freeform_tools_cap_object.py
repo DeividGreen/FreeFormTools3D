@@ -110,6 +110,10 @@ class InsetCAD(CAD):
 def build_cap(s,name,reach,shift,rotation,scale):
     from freeform_tools_diagnostics import with_source_diagnostic
     return with_source_diagnostic(s,lambda: edit_cap(CAD(),s,int(name[4:])-1,reach,shift,rotation,scale))
-def build_scaled_inset(s,name,factor): return inset_scaled(InsetCAD(),s,int(name[4:])-1,factor)
+def build_scaled_inset(s,name,factor):
+    from freeform_tools_inset_planar import build,polygon_points
+    return build(s,name,1,factor,polygon_points(s,name))
 
-def build_offset_inset(s,name,distance): return inset_offset(InsetCAD(),s,int(name[4:])-1,distance)
+def build_offset_inset(s,name,distance):
+    from freeform_tools_inset_planar import build,polygon_points
+    return build(s,name,0,distance,polygon_points(s,name))

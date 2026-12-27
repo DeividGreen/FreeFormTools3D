@@ -1,0 +1,9 @@
+test_cylinder_nurbs_3x3 (test_reconstruct_grid.Grid.test_cylinder_nurbs_3x3) ... curved 3x3 {'adaptation': None, 'adaptation_note': None, 'control_poles': None, 'before': 50, 'after': 42, 'selected': 9, 'error': 3.31010839765748e-08, 'rim': 3.3101083712647553e-08, 'samples': 16, 'perimeter_angle': 4.8717494326925376e-05, 'mode': 'fit', 'method': 'retícula: refinamiento local 3×3', 'volume_before': 502.65482457436724, 'volume_after': 502.65620864757966, 'crease_before': 8.537736462515939e-07, 'crease_after': 1.786815867113289e-05, 'sample_hits': 33740, 'volume_check': {'method': 'núcleo CAD', 'delta': 0.0013840732124208444, 'limit': 0.04712388980384691, 'uncertainty': 0.0}, 'organic': False, 'rim_limit': 4e-08, 'volume_percent': None, 'topological_tolerance': None, 'times': {'source': 2.5077046439998867, 'selection': 0.0016619959999388811, 'build': 1.159025636999786, 'geometry': 0.07559000100013691, 'bop': 2.293928405000088, 'total': 6.093792260999862}, 'rim_attempts': [4e-08]}
+unexpected success
+
+======================================================================
+UNEXPECTED SUCCESS: test_cylinder_nurbs_3x3 (test_reconstruct_grid.Grid.test_cylinder_nurbs_3x3)
+----------------------------------------------------------------------
+Ran 1 test in 8.446s
+
+FAILED (unexpected successes=1)

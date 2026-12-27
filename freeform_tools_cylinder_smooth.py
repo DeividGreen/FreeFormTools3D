@@ -59,14 +59,11 @@ def smooth_cylinder(cad,shape,ids,nu,nv,strength,protect,manual):
     if spec is None:return None
     grid((0.,1.,0.,1.),nu,nv) # same input validation as exact subdivision
     radius,height,rims=spec
-    cad.basic(shape)
-    err=cad.bop_error(shape)
-    if err:raise ValueError('El cilindro original no supera BOP.\n'+err)
+    from freeform_tools_organic_policy import operation_bop
+    source_warnings=operation_bop(cad,shape)
     r=.5*min(radius,height/2)*strength
     rounded=cad.round_rims(shape,r,rims)
-    cad.basic(rounded)
-    err=cad.bop_error(rounded)
-    if err:raise ValueError('El redondeo circular no supera BOP.\n'+err)
+    operation_bop(cad,rounded)
     if len(cad.faces(rounded))!=5:raise ValueError('El redondeo circular no conserva las cinco superficies esperadas.')
     u=4*math.ceil(max(4,nu)/4);v=nv
     curved=[i for i,f in enumerate(cad.faces(rounded)) if not cad.planar(f)]
@@ -84,9 +81,8 @@ def smooth_cylinder(cad,shape,ids,nu,nv,strength,protect,manual):
     angles=continuity(cad,m.source,m.points,nearest)
     maximum=max((a[0] for a in angles.values()),default=0.)
     if maximum>.1:raise ValueError('El redondeo circular no conserva las tangencias (%.4f°).'%maximum)
-    err=cad.bop_error(m.source)
-    if err:raise ValueError('La retícula redondeada no supera BOP.\n'+err)
-    return m.source,{'before':len(faces),'after':len(m.faces),'added':len(m.faces)-len(faces),
+    warnings=operation_bop(cad,m.source)
+    return m.source,{'warnings':warnings,'source_warnings':source_warnings,'before':len(faces),'after':len(m.faces),'added':len(m.faces)-len(faces),
         'volume_before':cad.volume(shape),'volume_after':cad.volume(m.source),'mode':'smooth',
         'method':'cylinder_round','radius':r,'protected':0,'movement':r,'max_angle':maximum,
         'error':0.,'requested_uv':(nu,nv),'actual_uv':(u,v),'cap_uv':(cu,cv),'cap_regions':u+cu*cv,'manual_count':0}

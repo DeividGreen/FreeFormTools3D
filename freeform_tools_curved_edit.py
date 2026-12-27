@@ -49,7 +49,12 @@ class CurvedPanel(MovePanel):
             pts=self.preview_points(); target=[tup(o.Placement.inverse().multVec(p)) for p in pts]
             if any(math.dist(tup(p),q)>1e-9 for p,q in zip(pts,self.world_coords)):
                 # Build first; no document changes on failure.
-                build_curved(self.base_shape,self.base,target)
+                try:build_curved(self.base_shape,self.base,target)
+                except ValueError as exc:
+                    from freeform_tools_organic_surface import save_organic_edit
+                    out=save_organic_edit(self.doc,o,self.source,self.world_coords,[tup(p) for p in pts],exc)
+                    Gui.Selection.clearSelection();Gui.Selection.addSelection(out)
+                    self.cleanup();Gui.Control.closeDialog();return True
                 self.doc.openTransaction('FreeForm Tools 3D: editar superficies curvas')
                 try:
                     result=o if self.editable else self.doc.addObject('Part::FeaturePython','FFT3DCurvedEdit')

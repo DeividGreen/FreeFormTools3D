@@ -31,7 +31,7 @@ class LengthDialog:
         self.dialog=QtWidgets.QDialog(Gui.getMainWindow())
         self.dialog.setWindowTitle(_fftr('Modificar longitud de arista 3D'))
         layout=QtWidgets.QVBoxLayout(self.dialog)
-        layout.addWidget(QtWidgets.QLabel(_fftr('<b>FreeForm Tools 3D · BETA 0.26.24</b>')))
+
         layout.addWidget(QtWidgets.QLabel(_fftr(f'Nodos {index+1} → {index+2} (orden de la trayectoria)')))
         form=QtWidgets.QFormLayout(); layout.addLayout(form)
         form.addRow(_fftr('Longitud inicial:'),QtWidgets.QLabel(_fftr(f'{self.original:.6f} mm')))
@@ -88,6 +88,8 @@ class LengthDialog:
         if self.result is not None: self.dialog.accept()
 
     def run(self):
+        from freeform_tools_ui_help import compact_panel
+        compact_panel(self)
         execute=getattr(self.dialog,'exec',None) or self.dialog.exec_
         return self.result if execute()==QtWidgets.QDialog.Accepted else None
 

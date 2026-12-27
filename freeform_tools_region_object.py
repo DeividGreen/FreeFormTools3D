@@ -49,15 +49,20 @@ class CAD:
         if s.isNull() or not s.isValid() or len(s.Solids)!=1 or len(s.Shells)!=1 or s.Volume<=1e-9: raise ValueError('La unión no forma un sólido válido.')
         if len(s.Faces)>500 or len(s.Vertexes)>500: raise ValueError('La operación supera el límite de 500 caras o vértices.')
         if len(s.Faces)!=len(faces): raise ValueError('La unión no conserva las caras de las tres regiones.')
-        if s.check(True): raise ValueError('La comprobación BOP detectó errores.')
+        from freeform_tools_organic_policy import solid_bop
+        solid_bop(s)
         return s
 
 def source_shape(o):
     from freeform_tools_curved_object import checked_shape
-    return checked_shape(o)
+    return checked_shape(o,organic=True)
 
 def build_region(s,axis,low,high,angle,reverse):
-    return region_build(CAD(),s,axis,low,high,angle,reverse)
+    try:return region_build(CAD(),s,axis,low,high,angle,reverse)
+    except ValueError as legacy:
+        from freeform_tools_region_general import build_general_region
+        try:return build_general_region(s,axis,low,high,angle,reverse)
+        except Exception as exc:raise ValueError('Secciones axiales: '+str(exc)+'\nRuta especializada: '+str(legacy)) from exc
 
 class RegionProxy:
     Type='FFT3D_ProtectedRegion'
@@ -72,9 +77,21 @@ class RegionProxy:
         o.addProperty('App::PropertyString','Status',g)
         for k in ('BaseBRep','Status','Placement'): o.setEditorMode(k,1)
         o.Proxy=self
+    @staticmethod
+    def key(o):
+        return (o.BaseBRep.exportBrepToString(),'XYZ'.index(str(o.RegionAxis)),float(o.RegionStart),float(o.RegionEnd),float(o.RegionAngle),bool(o.ReverseEnd))
+    def stage_validated(self,o,base_key,values,shape):
+        # The panel captured the stored BaseBRep before computing, or just
+        # created it from the exact frozen source used for the calculation.
+        key=self.key(o)
+        if key==(base_key,*values):
+            self._pending=(key,shape.copy())
     def execute(self,o):
         try:
-            s=build_region(o.BaseBRep,'XYZ'.index(str(o.RegionAxis)),float(o.RegionStart),float(o.RegionEnd),float(o.RegionAngle),bool(o.ReverseEnd)); o.Shape=s; o.Status='OK'
+            key=self.key(o);pending=getattr(self,'_pending',None);self._pending=None
+            s=pending[1] if pending and pending[0]==key else build_region(o.BaseBRep,*key[1:])
+            from freeform_tools_organic_policy import record_solid_warnings
+            record_solid_warnings(o,s);o.Shape=s; o.Status='OK'
         except Exception as exc:
             o.Status=str(exc); raise
     def dumps(self): return None
