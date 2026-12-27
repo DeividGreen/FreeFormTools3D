@@ -10,9 +10,9 @@
 
 **Direct mesh modeling** — transform a sphere into an organic helmet using cage deformation and interactive mesh editing.
 
-![Direct mesh modeling demonstration in FreeCAD](media/demos/10-mesh-modeling.gif)
+![Direct mesh modeling demonstration in FreeCAD](https://raw.githubusercontent.com/DeividGreen/FreeFormTools3D-Demos/main/media/demos/10-mesh-modeling.gif)
 
-[Open MP4](media/demos/10-mesh-modeling.mp4) · [Explore all 13 demonstrations](DEMOS.md)
+[Open MP4](https://github.com/DeividGreen/FreeFormTools3D-Demos/blob/main/media/demos/10-mesh-modeling.mp4) · [Explore all 13 demonstrations](DEMOS.md)
 
 The gallery includes seven new demonstrations for v0.29.82. The illustrated manual covers the earlier public release; for the new tools, see the updated [tool guide](GUIA_RAPIDA.md) (Spanish) and [changelog](CHANGELOG.md).
 

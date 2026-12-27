@@ -8,9 +8,9 @@
 
 **Modelado directo de mallas** — transforma una esfera en un casco orgánico mediante la jaula de deformación y la edición interactiva de la malla.
 
-![Demostración del modelado directo de mallas en FreeCAD](media/demos/10-mesh-modeling.gif)
+![Demostración del modelado directo de mallas en FreeCAD](https://raw.githubusercontent.com/DeividGreen/FreeFormTools3D-Demos/main/media/demos/10-mesh-modeling.gif)
 
-[Abrir MP4](media/demos/10-mesh-modeling.mp4) · [Ver las 13 demostraciones](DEMOS_ES.md)
+[Abrir MP4](https://github.com/DeividGreen/FreeFormTools3D-Demos/blob/main/media/demos/10-mesh-modeling.mp4) · [Ver las 13 demostraciones](DEMOS_ES.md)
 
 La galería incluye siete demostraciones nuevas de la versión 0.29.82. El manual ilustrado corresponde a la anterior versión pública; para las nuevas herramientas, consulta la [guía de herramientas actualizada](GUIA_RAPIDA.md) y el [historial de cambios](CHANGELOG.md).
 
